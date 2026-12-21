@@ -14,5 +14,11 @@ php artisan serve           # http://127.0.0.1:8000
 Namuna hisoblar (parollar `.env` dagi `ADMIN_PASSWORD`, `DEMO_PASSWORD`; faqat birinchi `--seed` da):
 `admin@kafedraxodimlari.uz`, `moderator@…`, `kuzatuvchi@…`, `kafedra8@…` (8-kafedra mudiri).
 
-## Muhim
-14 ta kafedra `N-kafedra` nomi bilan va nol kvota bilan yaratiladi. Admin **Statistika** sahifasidagi ✎ tugmasi orqali nom va kvotani kiritadi (seeder qayta ishlaganda ular qayta yozilmaydi).
+## Kafedralar va kvota
+14 ta kafedra nomi va kvotalari `DatabaseSeeder` da (rasmdagi jadval). `php artisan migrate --seed` ularni yaratadi; avval "N-kafedra" nomi va nol kvota bilan yaratilgan qatorlar yangilanadi, admin o'zgartirgan qiymatlarga tegilmaydi.
+13-kafedra: jadvalda jami 21,00, lavozimlar yig'indisi 22,00. Qiymatlar jadvaldagidek kiritilgan.
+
+## Testlar
+```bash
+php artisan test
+```

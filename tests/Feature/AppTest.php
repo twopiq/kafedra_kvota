@@ -263,6 +263,33 @@ class AppTest extends TestCase
         $this->assertEquals(0, app(\App\Services\QuotaService::class)->forDepartment($d)['positions']['dotsent']['occupied']);
     }
 
+    public function test_seeder_loads_quota_table_with_correct_totals(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+        $this->seed(\Database\Seeders\DatabaseSeeder::class); // qayta ishlasa buzilmaydi
+
+        $this->assertEquals(14, Department::count());
+        $this->assertEqualsWithDelta(55.25, Department::sum('quota_professor'), 0.001);
+        $this->assertEqualsWithDelta(107.75, Department::sum('quota_dotsent'), 0.001);
+        $this->assertEqualsWithDelta(94.5, Department::sum('quota_katta'), 0.001);
+        $this->assertEqualsWithDelta(72.5, Department::sum('quota_assistent'), 0.001);
+        $this->assertEqualsWithDelta(330.0, Department::all()->sum(fn ($d) => $d->quota_professor + $d->quota_dotsent + $d->quota_katta + $d->quota_assistent), 0.001);
+        $this->assertEquals('Charm va poyabzal muhandisligi', Department::where('number', 7)->value('name'));
+        $this->assertEquals(22.0, Department::where('number', 13)->first()->only(['quota_professor', 'quota_dotsent', 'quota_katta', 'quota_assistent']) ? array_sum(Department::where('number', 13)->first()->only(['quota_professor', 'quota_dotsent', 'quota_katta', 'quota_assistent'])) : 0);
+    }
+
+    public function test_seeder_updates_old_placeholder_rows_but_keeps_admin_edits(): void
+    {
+        Department::create(['number' => 3, 'name' => '3-kafedra']);
+        Department::create(['number' => 5, 'name' => 'Admin yozgan nom', 'quota_professor' => 9]);
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $this->assertEquals('Iqtisodiyot va menejment', Department::where('number', 3)->value('name'));
+        $this->assertEquals(6, Department::where('number', 3)->value('quota_professor'));
+        $this->assertEquals('Admin yozgan nom', Department::where('number', 5)->value('name'));
+        $this->assertEquals(9, Department::where('number', 5)->value('quota_professor'));
+    }
+
     public function test_locales_have_all_keys(): void
     {
         $uz = array_keys(\Illuminate\Support\Arr::dot(include lang_path('uz/app.php')));

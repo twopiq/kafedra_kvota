@@ -1,0 +1,90 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Department;
+use App\Models\Employee;
+use Illuminate\Support\Collection;
+
+class QuotaService
+{
+    /** lavozim => kvota ustuni */
+    public const MAP = [
+        'professor' => 'quota_professor',
+        'dotsent' => 'quota_dotsent',
+        'katta_oqituvchi' => 'quota_katta',
+        'assistent' => 'quota_assistent',
+    ];
+
+    public const COUNTED_EMPLOYMENTS = ['asosiy', 'orindosh'];
+
+    public function status(float $quota, float $occupied): string
+    {
+        $q = round($quota, 2);
+        $o = round($occupied, 2);
+
+        return $o > $q ? 'over' : ($o < $q ? 'under' : 'full');
+    }
+
+    /** @return Collection<int, array> har bir kafedra uchun kvota qatori */
+    public function rows(): Collection
+    {
+        $sums = Employee::query()
+            ->whereIn('position', array_keys(self::MAP))
+            ->whereIn('employment', self::COUNTED_EMPLOYMENTS)
+            ->selectRaw('department_id, position, SUM(rate) as total')
+            ->groupBy('department_id', 'position')
+            ->get()
+            ->groupBy('department_id');
+
+        return Department::orderBy('number')->get()->map(function (Department $d) use ($sums) {
+            $own = ($sums[$d->id] ?? collect())->pluck('total', 'position');
+            $positions = [];
+            $quotaTotal = 0.0;
+            $occTotal = 0.0;
+            $anyOver = false;
+            $anyUnder = false;
+
+            foreach (self::MAP as $pos => $col) {
+                $quota = (float) $d->{$col};
+                $occ = (float) ($own[$pos] ?? 0);
+                $st = $this->status($quota, $occ);
+                $anyOver |= $st === 'over';
+                $anyUnder |= $st === 'under';
+                $positions[$pos] = ['quota' => $quota, 'occupied' => $occ, 'diff' => round($quota - $occ, 2), 'status' => $st];
+                $quotaTotal += $quota;
+                $occTotal += $occ;
+            }
+
+            return [
+                'department' => $d,
+                'positions' => $positions,
+                'quota' => $quotaTotal,
+                'occupied' => $occTotal,
+                'diff' => round($quotaTotal - $occTotal, 2),
+                'status' => $anyOver ? 'over' : ($anyUnder ? 'under' : 'full'),
+            ];
+        });
+    }
+
+    public function forDepartment(Department $d): array
+    {
+        return $this->rows()->firstWhere(fn ($r) => $r['department']->id === $d->id);
+    }
+
+    public function totals(Collection $rows): array
+    {
+        $t = ['quota' => 0.0, 'occupied' => 0.0, 'positions' => []];
+        foreach (array_keys(self::MAP) as $pos) {
+            $t['positions'][$pos] = [
+                'quota' => $rows->sum(fn ($r) => $r['positions'][$pos]['quota']),
+                'occupied' => $rows->sum(fn ($r) => $r['positions'][$pos]['occupied']),
+            ];
+        }
+        $t['quota'] = $rows->sum('quota');
+        $t['occupied'] = $rows->sum('occupied');
+        $t['diff'] = round($t['quota'] - $t['occupied'], 2);
+
+        return $t;
+    }
+}

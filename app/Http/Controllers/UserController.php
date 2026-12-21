@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Department;
+use App\Models\User;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
+
+class UserController extends Controller
+{
+    public function index()
+    {
+        return view('users', [
+            'users' => User::with('department')->orderBy('id')->get(),
+            'departments' => Department::orderBy('number')->get(),
+        ]);
+    }
+
+    private function rules(?User $user = null): array
+    {
+        return [
+            'name' => 'required|string|max:120',
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user?->id)],
+            'role' => ['required', Rule::in(User::ROLES)],
+            'department_id' => ['nullable', 'required_if:role,mudir', 'exists:departments,id'],
+            'password' => [$user ? 'nullable' : 'required', Password::min(8)],
+        ];
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate($this->rules());
+        $data['department_id'] = $data['role'] === 'mudir' ? $data['department_id'] : null;
+        User::create($data);
+
+        return back()->with('ok', __('app.saved'));
+    }
+
+    public function update(Request $request, User $user)
+    {
+        $data = $request->validate($this->rules($user));
+        $data['department_id'] = $data['role'] === 'mudir' ? $data['department_id'] : null;
+        if (empty($data['password'])) {
+            unset($data['password']);
+        }
+        if ($user->id === $request->user()->id && $data['role'] !== 'admin') {
+            return back()->withErrors(['role' => __('app.cant_demote_self')]);
+        }
+        $user->update($data);
+
+        return back()->with('ok', __('app.saved'));
+    }
+
+    public function destroy(Request $request, User $user)
+    {
+        if ($user->id === $request->user()->id) {
+            return back()->withErrors(['role' => __('app.cant_delete_self')]);
+        }
+        $user->delete();
+
+        return back()->with('ok', __('app.deleted'));
+    }
+}

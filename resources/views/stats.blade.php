@@ -15,9 +15,14 @@
     </div>
 </div>
 
+<form method="GET" class="mb-3 flex gap-2">
+    @if($filter)<input type="hidden" name="status" value="{{ $filter }}">@endif
+    <input name="q" value="{{ $q }}" placeholder="{{ __('app.department') }}..." class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800">
+    <button class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{{ __('app.search') }}</button>
+</form>
 <div class="mb-5 grid gap-3 sm:grid-cols-3">
     @foreach($tiles as $st => $cls)
-        <a href="{{ $filter === $st ? route('stats') : route('stats', ['status' => $st]) }}" class="rounded-xl border p-4 {{ $cls }} {{ $filter === $st ? 'ring-2 ring-blue-500' : '' }}">
+        <a href="{{ $filter === $st ? route('stats', array_filter(['q' => $q])) : route('stats', array_filter(['status' => $st, 'q' => $q])) }}" class="rounded-xl border p-4 {{ $cls }} {{ $filter === $st ? 'ring-2 ring-blue-500' : '' }}">
             <div class="text-sm text-slate-600 dark:text-slate-300">{{ __('app.st.'.$st) }}</div>
             <div class="text-3xl font-bold">{{ $counts[$st] }}</div>
         </a>
@@ -33,13 +38,13 @@
                 @foreach(array_keys(\App\Services\QuotaService::MAP) as $pos)
                     <th colspan="2" class="border-l border-slate-200 px-3 py-2 text-center dark:border-slate-700">{{ __('app.pos.'.$pos) }}</th>
                 @endforeach
-                <th colspan="3" class="border-l border-slate-200 px-3 py-2 text-center dark:border-slate-700">{{ __('app.total') }}</th>
+                <th colspan="4" class="border-l border-slate-200 px-3 py-2 text-center dark:border-slate-700">{{ __('app.total') }}</th>
                 <th rowspan="2" class="px-3 py-2">{{ __('app.status') }}</th>
                 @if($isAdmin)<th rowspan="2"></th>@endif
             </tr>
             <tr class="text-[11px]">
                 @foreach(range(1, 4) as $_)<th class="border-l border-slate-200 px-2 py-1 dark:border-slate-700">{{ __('app.quota_short') }}</th><th class="px-2 py-1">{{ __('app.occupied_short') }}</th>@endforeach
-                <th class="border-l border-slate-200 px-2 py-1 dark:border-slate-700">{{ __('app.quota_short') }}</th><th class="px-2 py-1">{{ __('app.occupied_short') }}</th><th class="px-2 py-1">±</th>
+                <th class="border-l border-slate-200 px-2 py-1 dark:border-slate-700">{{ __('app.quota_short') }}</th><th class="px-2 py-1">{{ __('app.occupied_short') }}</th><th class="px-2 py-1">±</th><th class="px-2 py-1">%</th>
             </tr>
         </thead>
         <tbody class="divide-y divide-slate-100 dark:divide-slate-700">
@@ -58,6 +63,7 @@
                     <td class="border-l border-slate-100 px-2 py-2 text-center dark:border-slate-700">{{ $fmt($r['quota']) }}</td>
                     <td class="px-2 py-2 text-center">{{ $fmt($r['occupied']) }}</td>
                     <td class="px-2 py-2 text-center">{{ $r['diff'] > 0 ? '+' : '' }}{{ $fmt($r['diff']) }}</td>
+                    <td class="px-2 py-2 text-center text-xs">{{ $r['quota'] > 0 ? round($r['occupied'] / $r['quota'] * 100) : 0 }}%</td>
                     <td class="px-3 py-2 text-center">@include('partials.quota-badge', ['status' => $r['status']])</td>
                     @if($isAdmin)
                         <td class="px-2 py-2"><button type="button" title="{{ __('app.edit') }}" data-quota="{{ json_encode($payload, JSON_UNESCAPED_UNICODE) }}" onclick="openQuota(JSON.parse(this.dataset.quota))" class="rounded p-1 hover:bg-slate-200 dark:hover:bg-slate-600">✎</button></td>
@@ -74,12 +80,28 @@
                 <td class="border-l border-slate-200 px-2 py-2 text-center dark:border-slate-700">{{ $fmt($totals['quota']) }}</td>
                 <td class="px-2 py-2 text-center">{{ $fmt($totals['occupied']) }}</td>
                 <td class="px-2 py-2 text-center">{{ $totals['diff'] > 0 ? '+' : '' }}{{ $fmt($totals['diff']) }}</td>
+                <td class="px-2 py-2 text-center text-xs">{{ $totals['quota'] > 0 ? round($totals['occupied'] / $totals['quota'] * 100) : 0 }}%</td>
                 <td></td>@if($isAdmin)<td></td>@endif
             </tr>
         </tfoot>
     </table>
 </div>
 <p class="mt-2 text-xs text-slate-500">{{ __('app.quota_note') }}</p>
+
+<h2 class="mb-2 mt-8 text-lg font-bold">{{ __('app.vacancies') }}</h2>
+@php $vac = collect($rows)->flatMap(fn ($r) => collect($r['positions'])->map(fn ($p, $pos) => ['d' => $r['department'], 'pos' => $pos, 'free' => $p['diff']])->filter(fn ($x) => $x['free'] > 0))->sortByDesc('free')->values(); @endphp
+@if($vac->isEmpty())
+    <p class="rounded-xl bg-white p-4 text-sm text-slate-500 dark:bg-slate-800">{{ __('app.no_vacancies') }}</p>
+@else
+    <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        @foreach($vac as $v)
+            <a href="{{ route('departments.show', $v['d']) }}" class="flex items-center justify-between rounded-lg bg-white px-4 py-2 text-sm shadow-sm hover:shadow dark:bg-slate-800">
+                <span>{{ $v['d']->number }}. {{ $v['d']->name }}<span class="block text-xs text-slate-500">{{ __('app.pos.'.$v['pos']) }}</span></span>
+                <span class="font-bold text-amber-600">{{ $fmt($v['free']) }}</span>
+            </a>
+        @endforeach
+    </div>
+@endif
 
 @if($isAdmin)
 <div id="quotaModal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/50 p-4">

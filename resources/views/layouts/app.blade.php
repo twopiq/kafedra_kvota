@@ -22,8 +22,14 @@
             <a href="{{ route('stats') }}" class="hover:text-blue-600">{{ __('app.stats') }}</a>
             @auth
                 <a href="{{ route('export.all') }}" class="hover:text-blue-600">{{ __('app.export_all') }}</a>
+                @if(in_array(auth()->user()->role, ['admin', 'moderator']))
+                    <a href="{{ route('history') }}" class="hover:text-blue-600">{{ __('app.history') }}</a>
+                @endif
                 @if(auth()->user()->isAdmin())
+                    <a href="{{ route('requests') }}" class="hover:text-blue-600">{{ __('app.requests') }}@if(($pendingCount = \App\Models\QuotaRequest::where('status', 'pending')->count()) > 0) <span class="rounded-full bg-amber-500 px-1.5 text-xs text-white">{{ $pendingCount }}</span>@endif</a>
+                    <a href="{{ route('audit') }}" class="hover:text-blue-600">{{ __('app.audit') }}</a>
                     <a href="{{ route('users.index') }}" class="hover:text-blue-600">{{ __('app.users') }}</a>
+                    <a href="{{ route('export.backup') }}" class="hover:text-blue-600">{{ __('app.backup') }}</a>
                 @endif
             @endauth
         </nav>
@@ -51,6 +57,14 @@
     @if(session('ok'))
         <div class="mb-4 rounded-md border border-emerald-300 bg-emerald-50 px-4 py-2 text-emerald-800 dark:border-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-200">{{ session('ok') }}</div>
     @endif
+    @if(session('warn'))
+        <div class="mb-4 rounded-md border border-amber-300 bg-amber-50 px-4 py-2 text-amber-900 dark:border-amber-700 dark:bg-amber-900/40 dark:text-amber-100">{{ session('warn') }}</div>
+    @endif
+    @auth
+        @if(auth()->user()->isAdmin() && (\Illuminate\Support\Facades\Hash::check('Admin2026!', auth()->user()->password) || \Illuminate\Support\Facades\Hash::check('Kafedra2026!', auth()->user()->password)))
+            <div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-red-800 dark:border-red-700 dark:bg-red-900/40 dark:text-red-200">{{ __('app.default_password_warning') }}</div>
+        @endif
+    @endauth
     @if($errors->any())
         <div class="mb-4 rounded-md border border-red-300 bg-red-50 px-4 py-2 text-red-800 dark:border-red-700 dark:bg-red-900/40 dark:text-red-200">
             <ul class="list-disc pl-5">@foreach($errors->all() as $e)<li>{{ $e }}</li>@endforeach</ul>

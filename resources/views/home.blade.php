@@ -4,6 +4,10 @@
     <h1 class="text-2xl font-bold">{{ __('app.departments') }}</h1>
     <form method="GET" class="flex gap-2">
         <input name="q" value="{{ $q }}" placeholder="{{ __('app.search_ph') }}" class="w-72 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800">
+        <select name="status" onchange="this.form.submit()" class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-600 dark:bg-slate-800">
+            <option value="">{{ __('app.status_filter') }}: {{ __('app.all') }}</option>
+            @foreach(['under', 'full', 'over'] as $st)<option value="{{ $st }}" @selected(request('status') === $st)>{{ __('app.st.'.$st) }}</option>@endforeach
+        </select>
         <button class="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">{{ __('app.search') }}</button>
     </form>
 </div>

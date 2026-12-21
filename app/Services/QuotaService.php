@@ -32,6 +32,7 @@ class QuotaService
         $sums = Employee::query()
             ->whereIn('position', array_keys(self::MAP))
             ->whereIn('employment', self::COUNTED_EMPLOYMENTS)
+            ->where('is_active', true)
             ->selectRaw('department_id, position, SUM(rate) as total')
             ->groupBy('department_id', 'position')
             ->get()
@@ -65,6 +66,31 @@ class QuotaService
                 'status' => $anyOver ? 'over' : ($anyUnder ? 'under' : 'full'),
             ];
         });
+    }
+
+    /** Xodim kvotaga sanaladimi va qancha. */
+    public function contribution(string $position, string $employment, float $rate, bool $active): float
+    {
+        return ($active && isset(self::MAP[$position]) && in_array($employment, self::COUNTED_EMPLOYMENTS, true)) ? $rate : 0.0;
+    }
+
+    /** O'zgarishdan keyin lavozim kvotasi oshsa: [kvota, keyin] aks holda null. */
+    public function overflow(Department $d, array $new, ?Employee $existing = null): ?array
+    {
+        $col = self::MAP[$new['position']] ?? null;
+        $add = $this->contribution($new['position'], $new['employment'], (float) $new['rate'], (bool) ($new['is_active'] ?? true));
+        $old = $existing ? $this->contribution($existing->position, $existing->employment, (float) $existing->rate, (bool) $existing->is_active) : 0.0;
+        if (! $col || $add <= $old) {
+            return null;
+        }
+        $occ = (float) Employee::where('department_id', $d->id)
+            ->where('position', $new['position'])->where('is_active', true)
+            ->whereIn('employment', self::COUNTED_EMPLOYMENTS)
+            ->when($existing, fn ($q) => $q->where('id', '!=', $existing->id))
+            ->sum('rate');
+        $after = round($occ + $add, 2);
+
+        return $after > round((float) $d->{$col}, 2) ? ['quota' => (float) $d->{$col}, 'after' => $after] : null;
     }
 
     public function forDepartment(Department $d): array

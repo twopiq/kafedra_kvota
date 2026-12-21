@@ -3,19 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
+use App\Models\DepartmentImage;
 use App\Models\Employee;
 use App\Services\QuotaService;
+use App\Support\Audit;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 
 class DepartmentController extends Controller
 {
-    public static function employeesQuery(Request $request, Department $department)
+    public static function employeesQuery(Request $request, Department $department, bool $manage)
     {
         $q = trim((string) $request->query('q', ''));
+        $archive = $manage && $request->boolean('arxiv');
 
         return $department->employees()
+            ->when($archive, fn ($x) => $x->onlyTrashed())
+            ->unless($manage, fn ($x) => $x->where('is_active', true)->where('is_public', true))
+            ->when($manage && ! $archive && $request->query('holat') === 'nofaol', fn ($x) => $x->where('is_active', false))
             ->when($q !== '', fn ($x) => $x->whereRaw('LOWER(full_name) LIKE ?', ['%'.mb_strtolower($q).'%']))
             ->when(in_array($request->query('position'), Employee::POSITIONS, true), fn ($x) => $x->where('position', $request->query('position')))
             ->when(in_array($request->query('employment'), Employee::EMPLOYMENTS, true), fn ($x) => $x->where('employment', $request->query('employment')))
@@ -25,13 +29,15 @@ class DepartmentController extends Controller
 
     public function show(Request $request, Department $department, QuotaService $quota)
     {
-        $employees = self::employeesQuery($request, $department)->paginate(12)->withQueryString();
+        $manage = $request->user()?->canManage($department) ?? false;
 
         return view('departments.show', [
             'department' => $department,
-            'employees' => $employees,
+            'employees' => self::employeesQuery($request, $department, $manage)->paginate(12)->withQueryString(),
             'quota' => $quota->forDepartment($department),
-            'canManage' => $request->user()?->canManage($department) ?? false,
+            'canManage' => $manage,
+            'archive' => $manage && $request->boolean('arxiv'),
+            'pendingRequest' => $department->quotaRequests()->where('status', 'pending')->latest()->first(),
         ]);
     }
 
@@ -39,8 +45,19 @@ class DepartmentController extends Controller
     {
         return view('departments.print', [
             'department' => $department,
-            'employees' => self::employeesQuery($request, $department)->get(),
+            'employees' => self::employeesQuery($request, $department, false)->get(),
             'quota' => $quota->forDepartment($department),
+        ]);
+    }
+
+    public function cover(Department $department)
+    {
+        $img = DepartmentImage::where('department_id', $department->id)->firstOrFail();
+
+        return response(base64_decode($img->data), 200, [
+            'Content-Type' => $img->mime,
+            'Cache-Control' => 'public, max-age=86400',
+            'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 
@@ -49,17 +66,50 @@ class DepartmentController extends Controller
         abort_unless($request->user()->canManage($department), 403);
 
         if ($request->boolean('remove')) {
-            $this->deleteImage($department);
+            DepartmentImage::where('department_id', $department->id)->delete();
             $department->update(['image' => null]);
+            Audit::record('department.image_removed', $department->name, 'department', $department->id, $department->id);
 
             return back()->with('ok', __('app.saved'));
         }
 
-        $request->validate(['image' => 'required|image|mimes:jpg,jpeg,png,webp|max:4096']);
-        $this->deleteImage($department);
-        $department->update(['image' => $request->file('image')->store('departments', 'public')]);
+        $request->validate(['image' => 'required|image|mimes:jpg,jpeg,png,webp|max:6144']);
+        $data = $this->shrink($request->file('image')->getRealPath());
+        if (! $data) {
+            return back()->withErrors(['image' => __('app.import_bad_file')]);
+        }
+        DepartmentImage::updateOrCreate(['department_id' => $department->id], ['mime' => 'image/jpeg', 'data' => base64_encode($data)]);
+        $department->update(['image' => 'db:'.time()]);
+        Audit::record('department.image_set', $department->name, 'department', $department->id, $department->id);
 
         return back()->with('ok', __('app.saved'));
+    }
+
+    /** Rasmni 1000 px gacha kichraytirib JPEG qiladi (bazada joy tejash uchun). */
+    private function shrink(string $path): ?string
+    {
+        $info = @getimagesize($path);
+        if (! $info) {
+            return null;
+        }
+        $src = match ($info[2]) {
+            IMAGETYPE_JPEG => @imagecreatefromjpeg($path),
+            IMAGETYPE_PNG => @imagecreatefrompng($path),
+            IMAGETYPE_WEBP => @imagecreatefromwebp($path),
+            default => false,
+        };
+        if (! $src) {
+            return null;
+        }
+        [$w, $h] = $info;
+        $scale = min(1, 1000 / max($w, $h));
+        $dst = imagecreatetruecolor((int) round($w * $scale), (int) round($h * $scale));
+        imagefill($dst, 0, 0, imagecolorallocate($dst, 255, 255, 255));
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, imagesx($dst), imagesy($dst), $w, $h);
+        ob_start();
+        imagejpeg($dst, null, 80);
+
+        return ob_get_clean();
     }
 
     public function quota(Request $request, Department $department)
@@ -72,15 +122,14 @@ class DepartmentController extends Controller
             'quota_assistent' => 'required|numeric|min:0|max:999',
             'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ]);
-        $department->update(array_filter($data, fn ($v) => $v !== null));
+        $department->fill(array_filter($data, fn ($v) => $v !== null));
+        $dirty = $department->getDirty();
+        $old = array_intersect_key($department->getOriginal(), $dirty);
+        $department->save();
+        if ($dirty) {
+            Audit::record('department.updated', $department->name, 'department', $department->id, $department->id, ['old' => $old, 'new' => $dirty]);
+        }
 
         return back()->with('ok', __('app.saved'));
-    }
-
-    private function deleteImage(Department $d): void
-    {
-        if ($d->image) {
-            Storage::disk('public')->delete($d->image);
-        }
     }
 }

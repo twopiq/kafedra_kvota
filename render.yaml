@@ -16,6 +16,10 @@ services:
         value: uz
       - key: LOG_CHANNEL
         value: stderr
+      - key: SESSION_SECURE_COOKIE
+        value: "true"
+      - key: SESSION_LIFETIME
+        value: "60"
       - key: DB_CONNECTION
         value: pgsql
       - key: DB_HOST

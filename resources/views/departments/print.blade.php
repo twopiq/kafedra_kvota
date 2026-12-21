@@ -27,10 +27,10 @@
 </table>
 
 <table>
-    <thead><tr><th>№</th><th>{{ __('app.col_name') }}</th><th>{{ __('app.col_position') }}</th><th>{{ __('app.col_employment') }}</th><th>{{ __('app.col_rate') }}</th><th>{{ __('app.col_degree') }}</th><th>{{ __('app.col_phone') }}</th></tr></thead>
+    <thead><tr><th>№</th><th>{{ __('app.col_name') }}</th><th>{{ __('app.col_position') }}</th><th>{{ __('app.col_employment') }}</th><th>{{ __('app.col_degree') }}</th></tr></thead>
     <tbody>
     @foreach($employees as $i => $e)
-        <tr><td>{{ $i + 1 }}</td><td>{{ $e->full_name }}</td><td>{{ __('app.pos.'.$e->position) }}</td><td>{{ __('app.emp.'.$e->employment) }}</td><td>{{ $fmt($e->rate) }}</td><td>{{ $e->degree }}</td><td>{{ $e->phone }}</td></tr>
+        <tr><td>{{ $i + 1 }}</td><td>{{ $e->full_name }}</td><td>{{ __('app.pos.'.$e->position) }}</td><td>{{ __('app.emp.'.$e->employment) }}</td><td>{{ $e->degree }}</td></tr>
     @endforeach
     </tbody>
 </table>

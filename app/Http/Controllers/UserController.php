@@ -6,7 +6,7 @@ use App\Models\Department;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
+use App\Support\Audit;
 
 class UserController extends Controller
 {
@@ -25,7 +25,7 @@ class UserController extends Controller
             'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user?->id)],
             'role' => ['required', Rule::in(User::ROLES)],
             'department_id' => ['nullable', 'required_if:role,mudir', 'exists:departments,id'],
-            'password' => [$user ? 'nullable' : 'required', Password::min(8)],
+            'password' => [$user ? 'nullable' : 'required', \App\Http\Controllers\AuthController::passwordRule()],
         ];
     }
 
@@ -33,7 +33,8 @@ class UserController extends Controller
     {
         $data = $request->validate($this->rules());
         $data['department_id'] = $data['role'] === 'mudir' ? $data['department_id'] : null;
-        User::create($data);
+        $u = User::create($data);
+        Audit::record('user.created', $u->email.' ('.$u->role.')', 'user', $u->id);
 
         return back()->with('ok', __('app.saved'));
     }
@@ -48,7 +49,9 @@ class UserController extends Controller
         if ($user->id === $request->user()->id && $data['role'] !== 'admin') {
             return back()->withErrors(['role' => __('app.cant_demote_self')]);
         }
+        $before = $user->only(['name', 'email', 'role', 'department_id']);
         $user->update($data);
+        Audit::record('user.updated', $user->email, 'user', $user->id, null, ['old' => $before, 'new' => Audit::clean($user->getChanges())]);
 
         return back()->with('ok', __('app.saved'));
     }
@@ -58,6 +61,7 @@ class UserController extends Controller
         if ($user->id === $request->user()->id) {
             return back()->withErrors(['role' => __('app.cant_delete_self')]);
         }
+        Audit::record('user.deleted', $user->email, 'user', $user->id);
         $user->delete();
 
         return back()->with('ok', __('app.deleted'));

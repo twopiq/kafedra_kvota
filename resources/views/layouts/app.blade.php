@@ -10,9 +10,9 @@
     <div class="wrap flex flex-wrap items-center gap-x-6 gap-y-0">
         <a href="{{ route('home') }}" class="flex items-center gap-3 py-3"><span class="logo">KX</span><span class="font-semibold">{{ \App\Models\Setting::get('site_name') }}</span></a>
         <nav class="flex flex-wrap items-center">
-            <a href="{{ route('home') }}" class="nav-link {{ request()->routeIs('home', 'departments.*', 'employees.*') ? 'on' : '' }}">{{ __('app.departments') }}</a>
-            <a href="{{ route('stats') }}" class="nav-link {{ request()->routeIs('stats') ? 'on' : '' }}">{{ __('app.stats') }}</a>
             @auth
+                <a href="{{ route('home') }}" class="nav-link {{ request()->routeIs('home', 'departments.*', 'employees.*') ? 'on' : '' }}">{{ __('app.departments') }}</a>
+                <a href="{{ route('stats') }}" class="nav-link {{ request()->routeIs('stats') ? 'on' : '' }}">{{ __('app.stats') }}</a>
                 @if(auth()->user()->isAdmin())
                     <a href="{{ route('admin') }}" class="nav-link">{{ __('app.admin_panel') }}</a>
                 @elseif(auth()->user()->role === 'moderator')

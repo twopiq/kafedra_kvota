@@ -16,11 +16,6 @@ use App\Http\Controllers\StatsController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', [HomeController::class, 'index'])->name('home');
-Route::get('/kafedra/{department}', [DepartmentController::class, 'show'])->name('departments.show');
-Route::get('/kafedra/{department}/chop', [DepartmentController::class, 'print'])->name('departments.print');
-Route::get('/kafedra/{department}/rasm', [DepartmentController::class, 'cover'])->name('departments.cover');
-Route::get('/statistika', [StatsController::class, 'index'])->name('stats');
 Route::get('/til/{locale}', [LocaleController::class, 'set'])->name('locale');
 
 Route::get('/kirish', [AuthController::class, 'showLogin'])->name('login');
@@ -28,6 +23,11 @@ Route::post('/kirish', [AuthController::class, 'login'])->middleware('throttle:1
 Route::post('/chiqish', [AuthController::class, 'logout'])->name('logout');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/', [HomeController::class, 'index'])->name('home');
+    Route::get('/kafedra/{department}', [DepartmentController::class, 'show'])->name('departments.show');
+    Route::get('/kafedra/{department}/chop', [DepartmentController::class, 'print'])->name('departments.print');
+    Route::get('/kafedra/{department}/rasm', [DepartmentController::class, 'cover'])->name('departments.cover');
+    Route::get('/statistika', [StatsController::class, 'index'])->name('stats');
     Route::get('/profil', [AuthController::class, 'profile'])->name('profile');
     Route::put('/profil', [AuthController::class, 'updateProfile'])->name('profile.update');
 

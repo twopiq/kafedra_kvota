@@ -36,19 +36,23 @@ class AppTest extends TestCase
         return $d->employees()->create($o + ['full_name' => 'Test Xodim', 'position' => 'dotsent', 'employment' => 'asosiy', 'rate' => 1, 'phone' => '+998900000000', 'email' => 'x@y.uz']);
     }
 
-    public function test_public_pages_open_and_hide_contacts_from_guests(): void
+    public function test_data_pages_require_login(): void
     {
         $d = $this->dept();
         $this->emp($d);
+        foreach (['/', '/statistika', "/kafedra/{$d->id}", "/kafedra/{$d->id}/chop", "/kafedra/{$d->id}/rasm"] as $url) {
+            $this->get($url)->assertRedirect('/kirish');
+        }
+        $this->get('/kirish')->assertOk();
+        $this->actingAs($this->user('kuzatuvchi'))->get("/kafedra/{$d->id}")->assertOk()->assertSee('Test Xodim')->assertSee('+998900000000');
+    }
+
+    public function test_hidden_and_inactive_staff_not_shown_to_viewers(): void
+    {
+        $d = $this->dept();
         $this->emp($d, ['full_name' => 'Yashirin Odam', 'is_public' => false]);
         $this->emp($d, ['full_name' => 'Nofaol Odam', 'is_active' => false]);
-
-        foreach (['/', '/statistika', "/kafedra/{$d->id}", "/kafedra/{$d->id}/chop", '/kirish'] as $url) {
-            $this->get($url)->assertOk();
-        }
-        $this->get("/kafedra/{$d->id}")->assertSee('Test Xodim')->assertDontSee('+998900000000')->assertDontSee('x@y.uz')
-            ->assertDontSee('Yashirin Odam')->assertDontSee('Nofaol Odam');
-        $this->actingAs($this->user('kuzatuvchi'))->get("/kafedra/{$d->id}")->assertSee('+998900000000');
+        $this->actingAs($this->user('kuzatuvchi'))->get("/kafedra/{$d->id}")->assertDontSee('Yashirin Odam')->assertDontSee('Nofaol Odam');
     }
 
     public function test_guests_cannot_write_or_export(): void
@@ -298,7 +302,7 @@ class AppTest extends TestCase
             $this->assertSame([], array_values(array_diff($uz, array_keys(\Illuminate\Support\Arr::dot(include lang_path("$l/app.php"))))), "$l da kalitlar yetishmaydi");
         }
         foreach (['uz', 'ru', 'en'] as $l) {
-            $this->withSession(['locale' => $l])->get('/statistika')->assertOk();
+            $this->actingAs($this->user('kuzatuvchi'))->withSession(['locale' => $l])->get('/statistika')->assertOk();
         }
     }
 
@@ -372,7 +376,7 @@ class AppTest extends TestCase
 
     public function test_request_stats_are_recorded(): void
     {
-        $this->get('/')->assertOk();
+        $this->actingAs($this->user('kuzatuvchi'))->get('/')->assertOk();
         $this->assertEquals(1, (int) \Illuminate\Support\Facades\DB::table('request_stats')->sum('hits'));
     }
 
@@ -416,8 +420,7 @@ class AppTest extends TestCase
         $this->assertNull(Employee::where('full_name', 'Laborant')->first()->degree);
 
         // oylikni faqat boshqaruvchi ko'radi
-        auth()->logout();
-        $this->get("/kafedra/{$d->id}")->assertOk()->assertDontSee('1 234 567');
+        $this->actingAs($this->user('kuzatuvchi'))->get("/kafedra/{$d->id}")->assertOk()->assertDontSee('1 234 567');
         $this->actingAs($admin)->get("/kafedra/{$d->id}")->assertSee('1 234 567');
 
         $this->assertEquals('phd', \App\Support\Pay::normalize('dotsent', 'PhD'));

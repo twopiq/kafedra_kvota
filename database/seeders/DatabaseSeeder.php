@@ -69,6 +69,11 @@ class DatabaseSeeder extends Seeder
                 'department_id' => $deptNo ? Department::where('number', $deptNo)->value('id') : null,
             ]);
         }
+        // Parol esdan chiqsa: Render'da ADMIN_FORCE_PASSWORD o'rnatilsa, admin paroli shunga almashadi (kirgach o'zgaruvchini o'chiring).
+        if (($force = env('ADMIN_FORCE_PASSWORD')) && strlen($force) >= 10) {
+            User::where('email', 'admin@kafedraxodimlari.uz')->update(['password' => Hash::make($force)]);
+            \Illuminate\Support\Facades\Cache::flush();
+        }
         if (env('SEED_DEMO', true)) {
             $this->call(DemoSeeder::class);
         }

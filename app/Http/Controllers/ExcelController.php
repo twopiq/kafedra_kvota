@@ -16,12 +16,12 @@ class ExcelController extends Controller
 {
     private function headers(): array
     {
-        return [__('app.col_name'), __('app.col_position'), __('app.col_employment'), __('app.col_rate'), __('app.col_degree'), __('app.col_phone'), __('app.col_email')];
+        return [__('app.col_name'), __('app.col_position'), __('app.col_employment'), __('app.col_rate'), __('app.col_degree'), __('app.col_phone'), __('app.col_email'), __('app.col_salary')];
     }
 
     private function employeeRow(Employee $e): array
     {
-        return [$e->full_name, __('app.pos.'.$e->position), __('app.emp.'.$e->employment), $e->rate, $e->degree, $e->phone, $e->email];
+        return [$e->full_name, __('app.pos.'.$e->position), __('app.emp.'.$e->employment), $e->rate, $e->degree ? \App\Support\Pay::short($e->degree) : '', $e->phone, $e->email, $e->salary];
     }
 
     /** Excel formulasi (=, +, -, @) sifatida ishlamasligi uchun matnni xavfsizlash. */
@@ -174,7 +174,8 @@ class ExcelController extends Controller
                 'errors' => $errors,
                 'data' => [
                     'full_name' => mb_substr($name, 0, 150), 'position' => $pos, 'employment' => $emp, 'rate' => $rate,
-                    'degree' => ($row[4] ?? null) ? mb_substr((string) $row[4], 0, 100) : null,
+                    'degree' => $pos ? \App\Support\Pay::normalize($pos, (string) ($row[4] ?? '')) : null,
+                    'salary' => $pos ? (isset($row[7]) && is_numeric($row[7]) ? (int) $row[7] : \App\Support\Pay::salary($pos, \App\Support\Pay::normalize($pos, (string) ($row[4] ?? '')), $rate)) : null,
                     'phone' => ($row[5] ?? null) ? mb_substr((string) $row[5], 0, 40) : null,
                     'email' => $email !== '' && ! $errors ? $email : null,
                 ],

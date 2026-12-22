@@ -394,4 +394,34 @@ class AppTest extends TestCase
         $this->actingAs($admin)->delete("/kafedra/{$d->id}")->assertRedirect('/');
         $this->assertNull(Department::find($d->id));
     }
+
+    public function test_degree_tiers_and_salary(): void
+    {
+        $d = $this->dept(1, ['quota_dotsent' => 5]);
+        $admin = $this->user('admin');
+        $base = ['full_name' => 'Maoshli', 'position' => 'dotsent', 'employment' => 'asosiy', 'rate' => 0.5];
+
+        // jadvaldagi daraja: maosh = bazaviy x stavka
+        $this->actingAs($admin)->post("/kafedra/{$d->id}/xodim", $base + ['degree' => 'phd'])->assertSessionHasNoErrors();
+        $e = Employee::where('full_name', 'Maoshli')->first();
+        $this->assertEquals(['phd', 5715290], [$e->degree, $e->salary]); // 11 430 579 x 0,5
+
+        // lavozimga mos kelmaydigan daraja eng quyi darajaga tushadi; qo'lda kiritilgan oylik saqlanadi
+        $this->actingAs($admin)->put("/xodim/{$e->id}", array_merge($base, ['position' => 'assistent', 'degree' => 'dsc', 'salary' => 1234567]))->assertSessionHasNoErrors();
+        $e->refresh();
+        $this->assertEquals(['none', 1234567], [$e->degree, $e->salary]);
+
+        // jadvalsiz lavozimda daraja yo'q
+        $this->actingAs($admin)->post("/kafedra/{$d->id}/xodim", ['full_name' => 'Laborant', 'position' => 'laborant', 'employment' => 'asosiy', 'rate' => 1, 'degree' => 'phd'])->assertSessionHasNoErrors();
+        $this->assertNull(Employee::where('full_name', 'Laborant')->first()->degree);
+
+        // oylikni faqat boshqaruvchi ko'radi
+        auth()->logout();
+        $this->get("/kafedra/{$d->id}")->assertOk()->assertDontSee('1 234 567');
+        $this->actingAs($admin)->get("/kafedra/{$d->id}")->assertSee('1 234 567');
+
+        $this->assertEquals('phd', \App\Support\Pay::normalize('dotsent', 'PhD'));
+        $this->assertEquals('dsc', \App\Support\Pay::normalize('professor', 'DSc'));
+        $this->assertEquals('one', \App\Support\Pay::normalize('assistent', 'PhD'));
+    }
 }

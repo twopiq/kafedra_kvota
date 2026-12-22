@@ -52,12 +52,12 @@ class DemoSeeder extends Seeder
                 $n++;
                 Employee::create([
                     'department_id' => $d->id, 'full_name' => sprintf('Xodim %02d F.I.Sh.', $n), 'position' => $pos, 'employment' => $emp,
-                    'rate' => $rate, 'degree' => $degree, 'notes' => '[namuna]', 'is_active' => true, 'is_public' => true,
+                    'rate' => $rate, 'degree' => $degree, 'salary' => \App\Support\Pay::salary($pos, $degree, $rate), 'notes' => '[namuna]', 'is_active' => true, 'is_public' => true,
                 ]);
             };
-            $make('mudir', 'asosiy', 1, 'PhD');
+            $make('mudir', 'asosiy', 1, 'phd');
             foreach ($occupied as $pos => $x) {
-                $degree = ['professor' => 'DSc', 'dotsent' => 'PhD', 'katta_oqituvchi' => null, 'assistent' => null][$pos];
+                $degree = ['professor' => 'dsc', 'dotsent' => 'phd', 'katta_oqituvchi' => 'one', 'assistent' => 'none'][$pos];
                 for ($i = 0; $i < (int) floor($x + 1e-9); $i++) {
                     $make($pos, 'asosiy', 1, $degree);
                 }
@@ -66,7 +66,7 @@ class DemoSeeder extends Seeder
                     $make($pos, 'orindosh', $rest, $degree);
                 }
             }
-            $make('assistent', 'soatbay', 0.25, null); // kvotaga sanalmaydi
+            $make('assistent', 'soatbay', 0.25, 'none'); // kvotaga sanalmaydi
         }
         Setting::put('demo_seeded', '1');
     }

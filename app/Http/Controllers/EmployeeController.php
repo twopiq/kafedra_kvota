@@ -17,7 +17,8 @@ class EmployeeController extends Controller
             'position' => ['required', Rule::in(Employee::POSITIONS)],
             'employment' => ['required', Rule::in(Employee::EMPLOYMENTS)],
             'rate' => 'required|numeric|min:0.05|max:2',
-            'degree' => 'nullable|string|max:100',
+            'degree' => 'nullable|string|max:20',
+            'salary' => 'nullable|integer|min:0|max:99999999',
             'phone' => 'nullable|string|max:40',
             'email' => 'nullable|email|max:150',
             'notes' => 'nullable|string|max:1000',
@@ -26,7 +27,17 @@ class EmployeeController extends Controller
 
     private function data(Request $request): array
     {
-        return $request->validate($this->rules()) + [
+        $data = $request->validate($this->rules());
+        // daraja lavozimga mos jadval qatori bo'lishi shart; jadvalsiz lavozimda daraja yo'q
+        $tiers = \App\Support\Pay::tiers($data['position']);
+        if ($tiers) {
+            $data['degree'] = isset($tiers[$data['degree'] ?? '']) ? $data['degree'] : \App\Support\Pay::defaultTier($data['position']);
+            $data['salary'] = ($data['salary'] ?? null) !== null ? $data['salary'] : \App\Support\Pay::salary($data['position'], $data['degree'], (float) $data['rate']);
+        } else {
+            $data['degree'] = null;
+        }
+
+        return $data + [
             // forma yashirin "0" yuboradi; kalit umuman bo'lmasa — standart: faol va ommaviy
             'is_active' => $request->has('is_active') ? $request->boolean('is_active') : true,
             'is_public' => $request->has('is_public') ? $request->boolean('is_public') : true,

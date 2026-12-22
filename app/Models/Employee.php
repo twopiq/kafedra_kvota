@@ -22,7 +22,7 @@ class Employee extends Model
 
     protected $fillable = [
         'department_id', 'full_name', 'position', 'employment',
-        'rate', 'degree', 'phone', 'email', 'notes', 'is_active', 'is_public',
+        'rate', 'degree', 'salary', 'phone', 'email', 'notes', 'is_active', 'is_public',
     ];
 
     protected function casts(): array

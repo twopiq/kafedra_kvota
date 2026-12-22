@@ -125,3 +125,14 @@
     .btn-ghost-hero { background: rgba(255,255,255,.14); border-color: rgba(255,255,255,.28); color: #fff; }
     .btn-ghost-hero:hover { background: rgba(255,255,255,.24); }
 }
+
+@layer components {
+    .tier { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--input); cursor: pointer; transition: border-color .15s, background .15s; }
+    .tier:hover { border-color: var(--brand); }
+    .tier:has(input:checked) { border-color: var(--brand); background: var(--tint); box-shadow: inset 0 0 0 1px var(--brand); }
+    .tier input { margin-top: 3px; width: 18px; height: 18px; flex: none; accent-color: var(--brand); }
+    .tier .t-text { flex: 1; min-width: 0; font-size: 13px; line-height: 1.4; font-weight: 600; overflow-wrap: anywhere; }
+    .tier .t-sum { flex: none; text-align: right; font-weight: 800; font-size: 14px; white-space: nowrap; }
+    .tier .t-sum small { display: block; font-weight: 600; font-size: 11px; color: var(--muted); }
+    @media (max-width: 480px) { .tier { flex-wrap: wrap; } .tier .t-sum { width: 100%; text-align: left; padding-left: 30px; } }
+}

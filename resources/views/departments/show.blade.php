@@ -76,6 +76,7 @@
                 <th>№</th><th>{{ __('app.col_name') }}</th><th>{{ __('app.col_position') }}</th><th>{{ __('app.col_employment') }}</th>
                 @auth<th>{{ __('app.col_rate') }}</th>@endauth
                 <th>{{ __('app.col_degree') }}</th>
+                @if($canManage)<th>{{ __('app.col_salary') }}</th>@endif
                 @auth<th>{{ __('app.col_phone') }}</th>@endauth
                 @if($canManage)<th class="no-print">{{ __('app.actions') }}</th>@endif
             </tr>
@@ -83,7 +84,7 @@
         <tbody>
             @forelse($employees as $i => $e)
                 @php
-                    $payload = ['id' => $e->id, 'full_name' => $e->full_name, 'position' => $e->position, 'employment' => $e->employment, 'rate' => $e->rate, 'degree' => $e->degree, 'phone' => $e->phone, 'email' => $e->email, 'notes' => $e->notes, 'is_active' => $e->is_active, 'is_public' => $e->is_public];
+                    $payload = ['id' => $e->id, 'full_name' => $e->full_name, 'position' => $e->position, 'employment' => $e->employment, 'rate' => $e->rate, 'degree' => $e->degree, 'salary' => $e->salary, 'phone' => $e->phone, 'email' => $e->email, 'notes' => $e->notes, 'is_active' => $e->is_active, 'is_public' => $e->is_public];
                 @endphp
                 <tr>
                     <td class="muted">{{ $employees->firstItem() + $i }}</td>
@@ -94,7 +95,8 @@
                     <td>{{ __('app.pos.'.$e->position) }}</td>
                     <td>{{ __('app.emp.'.$e->employment) }}</td>
                     @auth<td>{{ Fmt::n($e->rate) }}</td>@endauth
-                    <td>{{ $e->degree ?: '—' }}</td>
+                    <td>@if($e->degree)<span class="chip chip-plain chip-nodot" title="{{ __('app.pay.'.$e->degree) }}">{{ \App\Support\Pay::short($e->degree) }}</span>@else — @endif</td>
+                    @if($canManage)<td class="whitespace-nowrap font-bold">{{ \App\Support\Pay::money($e->salary) }}</td>@endif
                     @auth<td>{{ $e->phone ?: '—' }}</td>@endauth
                     @if($canManage)
                         <td class="no-print whitespace-nowrap">
@@ -130,9 +132,18 @@
                 <label class="block text-sm font-semibold">{{ __('app.col_employment') }} *
                     <select name="employment" id="f_employment" class="input">@foreach($employments as $p)<option value="{{ $p }}">{{ __('app.emp.'.$p) }}</option>@endforeach</select></label>
                 <label class="block text-sm font-semibold">{{ __('app.col_rate') }} *<input type="number" step="0.05" min="0" max="2" name="rate" id="f_rate" required class="input"></label>
-                <label class="block text-sm font-semibold">{{ __('app.col_degree') }}<input name="degree" id="f_degree" class="input"></label>
                 <label class="block text-sm font-semibold">{{ __('app.col_phone') }}<input name="phone" id="f_phone" class="input"></label>
                 <label class="block text-sm font-semibold">{{ __('app.col_email') }}<input type="email" name="email" id="f_email" class="input"></label>
+            </div>
+            <div id="tierWrap">
+                <div class="label">{{ __('app.degree_pick') }}</div>
+                <div id="tierList" class="space-y-2"></div>
+                <p id="noTier" class="field-hint" style="display:none">{{ __('app.no_tiers') }}</p>
+            </div>
+            <div>
+                <label class="label" for="f_salary">{{ __('app.col_salary') }}</label>
+                <input type="number" min="0" max="99999999" step="1000" name="salary" id="f_salary" class="input">
+                <p class="field-hint">{{ __('app.salary_hint') }}</p>
             </div>
             <p id="freeHint" class="alert alert-warn" style="display:none"></p>
             <label class="flex items-start gap-2 text-sm"><input type="hidden" name="is_active" value="0"><input type="checkbox" name="is_active" id="f_is_active" value="1" class="mt-1"> <span>{{ __('app.show_active') }} <span class="block field-hint">{{ __('app.inactive_hint') }}</span></span></label>
@@ -206,15 +217,47 @@
             f.action = e ? empUpdate.replace('__ID__', e.id) : empStore;
             document.getElementById('empMethod').value = e ? 'PUT' : 'POST';
             document.getElementById('empTitle').textContent = e ? empTitles.edit : empTitles.add;
-            const d = e || {full_name: '', position: 'dotsent', employment: 'asosiy', rate: 1, degree: '', phone: '', email: '', notes: '', is_active: true, is_public: true};
-            for (const k of ['full_name','position','employment','rate','degree','phone','email','notes']) {
+            const d = e || {full_name: '', position: 'dotsent', employment: 'asosiy', rate: 1, degree: '', salary: '', phone: '', email: '', notes: '', is_active: true, is_public: true};
+            for (const k of ['full_name','position','employment','rate','phone','email','notes']) {
                 document.getElementById('f_' + k).value = d[k] ?? '';
             }
+            renderTiers(d.degree);
+            document.getElementById('f_salary').value = d.salary ?? '';
+            salaryTouched = !!e && d.salary !== null;
             document.getElementById('f_is_active').checked = !!d.is_active;
             document.getElementById('f_is_public').checked = !!d.is_public;
             freeHint();
             openModal('empModal');
         }
+        const tiersByPos = @json(\App\Support\Pay::forJs());
+        const baseWord = @json(__('app.base_pay'));
+        let salaryTouched = false;
+        const fmtMoney = n => new Intl.NumberFormat('ru-RU').format(n).replace(/\u00a0/g, ' ');
+        function renderTiers(selected) {
+            const pos = document.getElementById('f_position').value, list = document.getElementById('tierList');
+            const tiers = tiersByPos[pos] || [];
+            list.innerHTML = '';
+            tiers.forEach((t, i) => {
+                const lab = document.createElement('label'); lab.className = 'tier';
+                const r = document.createElement('input'); r.type = 'radio'; r.name = 'degree'; r.value = t.key;
+                r.checked = selected ? selected === t.key : i === tiers.length - 1;
+                r.addEventListener('change', () => { salaryTouched = false; autoSalary(); });
+                const txt = document.createElement('span'); txt.className = 't-text'; txt.textContent = t.label;
+                const sum = document.createElement('span'); sum.className = 't-sum'; sum.innerHTML = fmtMoney(t.amount) + '<small>' + baseWord + '</small>';
+                lab.append(r, txt, sum); list.append(lab);
+            });
+            document.getElementById('tierWrap').style.display = tiers.length ? '' : 'none';
+        }
+        function autoSalary() {
+            if (salaryTouched) return;
+            const pos = document.getElementById('f_position').value, rate = parseFloat(document.getElementById('f_rate').value) || 0;
+            const sel = document.querySelector('#tierList input:checked');
+            const t = sel && (tiersByPos[pos] || []).find(x => x.key === sel.value);
+            document.getElementById('f_salary').value = t ? Math.round(t.amount * rate) : '';
+        }
+        document.getElementById('f_position').addEventListener('change', () => { renderTiers(null); salaryTouched = false; autoSalary(); });
+        document.getElementById('f_rate').addEventListener('input', autoSalary);
+        document.getElementById('f_salary').addEventListener('input', () => salaryTouched = true);
         const freeByPos = @json($freeByPos);
         const freeText = @json(__('app.free_hint'));
         function freeHint() {

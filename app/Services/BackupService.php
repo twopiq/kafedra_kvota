@@ -16,7 +16,7 @@ use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 class BackupService
 {
     private const DEPT_HEAD = ['number', 'name', 'quota_professor', 'quota_dotsent', 'quota_katta', 'quota_assistent', 'color'];
-    private const EMP_HEAD = ['department_number', 'full_name', 'position', 'employment', 'rate', 'degree', 'phone', 'email', 'notes', 'is_active', 'is_public', 'archived'];
+    private const EMP_HEAD = ['department_number', 'full_name', 'position', 'employment', 'rate', 'degree', 'phone', 'email', 'notes', 'is_active', 'is_public', 'archived', 'salary'];
 
     public function spreadsheet(): Spreadsheet
     {
@@ -31,7 +31,7 @@ class BackupService
         $e->fromArray(self::EMP_HEAD, null, 'A1');
         $r = 2;
         foreach (Employee::withTrashed()->with('department')->orderBy('department_id')->orderBy('id')->get() as $x) {
-            $e->fromArray($this->safe([$x->department->number, $x->full_name, $x->position, $x->employment, $x->rate, $x->degree, $x->phone, $x->email, $x->notes, (int) $x->is_active, (int) $x->is_public, $x->deleted_at ? 1 : 0]), null, 'A'.$r++);
+            $e->fromArray($this->safe([$x->department->number, $x->full_name, $x->position, $x->employment, $x->rate, $x->degree, $x->phone, $x->email, $x->notes, (int) $x->is_active, (int) $x->is_public, $x->deleted_at ? 1 : 0, $x->salary]), null, 'A'.$r++);
         }
 
         return $book;
@@ -90,7 +90,7 @@ class BackupService
         }
         $depts = $book->getSheetByName('Kafedralar')?->toArray(null, true, true, false);
         $emps = $book->getSheetByName('Xodimlar')?->toArray(null, true, true, false);
-        if (! $depts || ! $emps || array_slice($depts[0], 0, count(self::DEPT_HEAD)) !== self::DEPT_HEAD || array_slice($emps[0], 0, count(self::EMP_HEAD)) !== self::EMP_HEAD) {
+        if (! $depts || ! $emps || array_slice($depts[0], 0, count(self::DEPT_HEAD)) !== self::DEPT_HEAD || array_slice($emps[0], 0, 12) !== array_slice(self::EMP_HEAD, 0, 12)) {
             throw new \RuntimeException('Zaxira fayli formati noto\'g\'ri.');
         }
 
@@ -116,7 +116,7 @@ class BackupService
                 }
                 $e = Employee::create([
                     'department_id' => $byNumber[(int) $row[0]], 'full_name' => ltrim((string) $row[1], "'"), 'position' => $row[2], 'employment' => $row[3],
-                    'rate' => (float) $row[4], 'degree' => $row[5] ?: null, 'phone' => $row[6] ?: null, 'email' => $row[7] ?: null, 'notes' => $row[8] ?: null,
+                    'rate' => (float) $row[4], 'degree' => $row[5] ?: null, 'salary' => isset($row[12]) && $row[12] !== '' ? (int) $row[12] : null, 'phone' => $row[6] ?: null, 'email' => $row[7] ?: null, 'notes' => $row[8] ?: null,
                     'is_active' => (bool) $row[9], 'is_public' => (bool) $row[10],
                 ]);
                 if ((int) $row[11] === 1) {

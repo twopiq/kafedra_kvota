@@ -246,7 +246,7 @@ class AppTest extends TestCase
     public function test_login_logout_and_password_policy(): void
     {
         $u = $this->user('admin');
-        $this->post('/kirish', ['email' => $u->email, 'password' => 'password'])->assertRedirect('/');
+        $this->post('/kirish', ['email' => $u->email, 'password' => 'password'])->assertRedirect('/boshqaruv');
         $this->assertAuthenticatedAs($u);
         $this->put('/profil', ['name' => 'A', 'current_password' => 'password', 'password' => 'qisqa1', 'password_confirmation' => 'qisqa1'])->assertSessionHasErrors('password');
         $this->put('/profil', ['name' => 'A', 'current_password' => 'password', 'password' => 'UzunParol2026x', 'password_confirmation' => 'UzunParol2026x'])->assertSessionHasNoErrors();

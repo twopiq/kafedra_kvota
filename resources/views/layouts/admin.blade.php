@@ -30,7 +30,7 @@
 <div class="flex min-h-screen">
     <aside id="side" class="side fixed inset-y-0 left-0 z-50 -translate-x-full overflow-y-auto transition-transform lg:sticky lg:top-0 lg:h-screen lg:translate-x-0">
         <div class="flex items-center justify-between px-2 pb-2 pt-1">
-            <a href="{{ route('home') }}" class="flex items-center gap-2.5"><span class="logo">K</span><span class="font-extrabold">{{ \App\Models\Setting::get('site_name') }}</span></a>
+            <a href="{{ route('home') }}" class="flex items-center gap-2.5"><span class="logo">KX</span><span class="font-semibold">{{ \App\Models\Setting::get('site_name') }}</span></a>
             <button type="button" class="lg:hidden" onclick="document.getElementById('side').classList.add('-translate-x-full')" aria-label="close"><x-icon name="x" /></button>
         </div>
         @foreach($nav as $group => $items)
@@ -39,18 +39,19 @@
                 <a href="{{ $url }}" class="item {{ request()->routeIs($route) ? 'on' : '' }}"><x-icon name="{{ $icon }}" size="20" /> {{ $label }}</a>
             @endforeach
         @endforeach
-        <div class="mt-auto px-3 pb-1 pt-6 text-sm">
-            <div class="font-extrabold">{{ $u->name }}</div>
-            <form method="POST" action="{{ route('logout') }}" class="text-xs" style="color:#9C97D6">{{ __('app.role.'.$u->role) }} · @csrf<button class="underline">{{ __('app.logout') }}</button></form>
+        <div class="mt-auto flex items-end justify-between gap-2 px-2 pb-1 pt-6 text-sm" style="border-top:1px solid var(--line)">
+            <div><div class="font-semibold">{{ $u->name }}</div>
+            <form method="POST" action="{{ route('logout') }}" class="text-xs muted">{{ __('app.role.'.$u->role) }} · @csrf<button class="underline" style="color:var(--brand)">{{ __('app.logout') }}</button></form></div>
+            <div class="flex gap-1"><button type="button" data-season-toggle class="icon-btn on" aria-label="Fasl"><x-icon name="snow" /></button><button type="button" data-theme-toggle class="icon-btn" aria-label="{{ __('app.dark_mode') }}"><x-icon name="moon" /></button></div>
         </div>
     </aside>
 
     <div class="min-w-0 flex-1">
         <div class="flex items-center gap-3 p-4 lg:hidden" style="background: var(--card); border-bottom: 1px solid var(--line)">
             <button type="button" class="icon-btn" onclick="document.getElementById('side').classList.remove('-translate-x-full')" aria-label="menu"><x-icon name="menu" /></button>
-            <span class="font-extrabold">@yield('title')</span>
+            <span class="font-semibold">@yield('title')</span>
         </div>
-        <main class="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8">
+        <main class="mx-auto w-full max-w-[1200px] px-4 py-6 sm:px-8 sm:py-8">
             <div class="mb-6 flex flex-wrap items-start justify-between gap-3">
                 <div>
                     <h1 class="h1 hidden lg:block">@yield('title')</h1>
@@ -63,6 +64,7 @@
         </main>
     </div>
 </div>
+<div id="season" aria-hidden="true"></div>
 @include('partials.scripts')
 @stack('scripts')
 </body>

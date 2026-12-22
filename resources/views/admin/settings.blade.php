@@ -21,7 +21,7 @@
             ['login_lockout', __('app.lockout'), __('app.lockout_sub'), $s['login_lockout'] === '1', false],
             ['two_factor', __('app.two_factor'), __('app.coming_soon'), false, true],
         ] as [$name, $title, $sub, $on, $dis])
-            <div class="row-line flex items-center justify-between gap-4 py-3"><div><div class="font-bold">{{ $title }}</div><div class="muted text-xs">{{ $sub }}</div></div>
+            <div class="row-line flex items-center justify-between gap-4 py-3"><div><div class="font-semibold">{{ $title }}</div><div class="muted text-xs">{{ $sub }}</div></div>
                 <label class="toggle"><input type="checkbox" name="{{ $name }}" value="1" @checked($on) @disabled($dis) aria-label="{{ $title }}"><span></span></label></div>
         @endforeach
         <div class="row-line py-3"><label class="label">{{ __('app.session_minutes') }}</label><input class="input" value="{{ config('session.lifetime') }}" disabled><p class="field-hint">{{ __('app.session_hint') }}</p></div>
@@ -31,7 +31,7 @@
     <section class="card card-pad">
         <h2 class="h2">{{ __('app.notifications') }}</h2>
         @foreach([[__('app.n_server'), 'Email / Telegram'], [__('app.n_backup'), __('app.n_instant')], [__('app.n_request'), __('app.n_admin')]] as [$t, $sub])
-            <div class="row-line flex items-center justify-between gap-4 py-3"><div><div class="font-bold">{{ $t }}</div><div class="muted text-xs">{{ $sub }}</div></div><label class="toggle"><input type="checkbox" disabled aria-label="{{ $t }}"><span></span></label></div>
+            <div class="row-line flex items-center justify-between gap-4 py-3"><div><div class="font-semibold">{{ $t }}</div><div class="muted text-xs">{{ $sub }}</div></div><label class="toggle"><input type="checkbox" disabled aria-label="{{ $t }}"><span></span></label></div>
         @endforeach
         <p class="field-hint mt-2">{{ __('app.notif_note') }}</p>
     </section>
@@ -42,7 +42,7 @@
             ['warn_overflow', __('app.warn_overflow'), __('app.warn_overflow_sub'), $s['warn_overflow'] === '1'],
             ['include_hourly', __('app.include_hourly'), __('app.now_state', ['v' => $s['include_hourly'] === '1' ? __('app.included') : __('app.excluded')]), $s['include_hourly'] === '1'],
         ] as [$name, $title, $sub, $on])
-            <div class="row-line flex items-center justify-between gap-4 py-3"><div><div class="font-bold">{{ $title }}</div><div class="muted text-xs">{{ $sub }}</div></div>
+            <div class="row-line flex items-center justify-between gap-4 py-3"><div><div class="font-semibold">{{ $title }}</div><div class="muted text-xs">{{ $sub }}</div></div>
                 <label class="toggle"><input type="checkbox" name="{{ $name }}" value="1" @checked($on) aria-label="{{ $title }}"><span></span></label></div>
         @endforeach
         <p class="field-hint mt-2">{{ __('app.quota_note') }}</p>

@@ -15,14 +15,14 @@
     <div class="space-y-4">
         @forelse($items as $r)
             <section class="card card-pad">
-                <h2 class="font-extrabold"><a href="{{ route('departments.show', $r->department) }}" class="hover:underline">{{ $r->department->number }}. {{ $r->department->name }}</a></h2>
+                <h2 class="font-semibold"><a href="{{ route('departments.show', $r->department) }}" class="hover:underline">{{ $r->department->number }}. {{ $r->department->name }}</a></h2>
                 <p class="muted mt-1 text-xs">{{ $r->user?->name }} · {{ $r->created_at->format('d.m.Y') }}</p>
                 <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
                     @foreach($names as $f => $pos)
                         @php $old = (float) $r->department->{$f}; $new = (float) $r->payload[$f]; $changed = abs($old - $new) > 0.001; @endphp
                         <div class="rounded-xl p-3" style="background:var(--tint)">
-                            <div class="muted text-xs font-bold">{{ __('app.pos.'.$pos) }}</div>
-                            <div class="mt-1 font-extrabold">@if($changed){{ Fmt::n($old) }} → {{ Fmt::n($new) }}@else<span class="muted">{{ __('app.unchanged') }}</span>@endif</div>
+                            <div class="muted text-xs font-semibold">{{ __('app.pos.'.$pos) }}</div>
+                            <div class="mt-1 font-semibold">@if($changed){{ Fmt::n($old) }} → {{ Fmt::n($new) }}@else<span class="muted">{{ __('app.unchanged') }}</span>@endif</div>
                         </div>
                     @endforeach
                 </div>
@@ -59,7 +59,7 @@
                 @foreach($now as $num => $n)
                     @php $t = $then[$num] ?? null; $dq = $t ? round($n['quota'] - $t['quota'], 2) : null; @endphp
                     <div class="row-line flex items-center justify-between gap-2 py-2.5 text-sm">
-                        <span class="font-bold">{{ $num }}-{{ __('app.kafedra_word') }}</span>
+                        <span class="font-semibold">{{ $num }}-{{ __('app.kafedra_word') }}</span>
                         <span class="flex items-center gap-2">
                             <span>{{ $t ? Fmt::n($t['quota']) : '—' }} → {{ Fmt::n($n['quota']) }}</span>
                             @if($dq)<span class="chip {{ $dq > 0 ? 'chip-ok' : 'chip-bad' }}">{{ $dq > 0 ? '+' : '' }}{{ Fmt::n($dq) }}</span>@endif

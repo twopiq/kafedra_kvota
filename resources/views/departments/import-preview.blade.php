@@ -15,7 +15,7 @@
             @foreach($rows as $r)
                 <tr style="{{ $r['errors'] ? 'background:var(--bad-bg)' : '' }}">
                     <td class="muted">{{ $r['line'] }}</td>
-                    <td class="font-bold">{{ $r['data']['full_name'] }}</td>
+                    <td class="font-semibold">{{ $r['data']['full_name'] }}</td>
                     <td>{{ $r['data']['position'] ? __('app.pos.'.$r['data']['position']) : '—' }}</td>
                     <td>{{ __('app.emp.'.$r['data']['employment']) }}</td>
                     <td>{{ $r['data']['rate'] }}</td>

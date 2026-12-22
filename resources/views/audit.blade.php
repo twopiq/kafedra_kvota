@@ -21,7 +21,7 @@
             @forelse($logs as $l)
                 <tr class="align-top">
                     <td class="whitespace-nowrap">{{ $l->created_at->format('d.m H:i') }}</td>
-                    <td class="font-bold">{{ $l->user_label ?: '—' }}</td>
+                    <td class="font-semibold">{{ $l->user_label ?: '—' }}</td>
                     <td><span class="chip {{ $tone($l->action) }}">{{ $l->action }}</span></td>
                     <td>{{ $l->description }}
                         @if($l->changes)<details class="muted mt-1 text-xs"><summary class="cursor-pointer">±</summary><pre class="whitespace-pre-wrap">{{ json_encode($l->changes, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) }}</pre></details>@endif</td>

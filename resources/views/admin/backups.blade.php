@@ -7,9 +7,9 @@
 @endsection
 @section('content')
 <div class="grid gap-4 sm:grid-cols-3">
-    <div class="card card-pad"><div class="muted text-sm font-semibold">{{ __('app.last_copy') }}</div><div class="mt-1 text-2xl font-extrabold">{{ $last ? $last->created_at->format('d.m.Y H:i') : '—' }}</div><div class="mt-1 text-xs font-bold" style="color:var(--ok)">{{ $last ? number_format($last->size / 1024, 0).' KB' : '' }}</div></div>
-    <div class="card card-pad"><div class="muted text-sm font-semibold">{{ __('app.next_copy') }}</div><div class="mt-1 text-2xl font-extrabold">{{ __('app.within_24h') }}</div><div class="mt-1 text-xs font-bold" style="color:var(--brand)">{{ __('app.auto_on_visit') }}</div></div>
-    <div class="card card-pad"><div class="muted text-sm font-semibold">{{ __('app.kept_for') }}</div><div class="mt-1 text-2xl font-extrabold">{{ $days }} {{ __('app.days') }}</div><div class="mt-1 text-xs font-bold" style="color:var(--brand)">{{ $count }} · {{ $totalMb }} MB</div></div>
+    <div class="card card-pad"><div class="muted text-sm font-semibold">{{ __('app.last_copy') }}</div><div class="mt-1 text-2xl font-semibold">{{ $last ? $last->created_at->format('d.m.Y H:i') : '—' }}</div><div class="mt-1 text-xs font-semibold" style="color:var(--ok)">{{ $last ? number_format($last->size / 1024, 0).' KB' : '' }}</div></div>
+    <div class="card card-pad"><div class="muted text-sm font-semibold">{{ __('app.next_copy') }}</div><div class="mt-1 text-2xl font-semibold">{{ __('app.within_24h') }}</div><div class="mt-1 text-xs font-semibold" style="color:var(--brand)">{{ __('app.auto_on_visit') }}</div></div>
+    <div class="card card-pad"><div class="muted text-sm font-semibold">{{ __('app.kept_for') }}</div><div class="mt-1 text-2xl font-semibold">{{ $days }} {{ __('app.days') }}</div><div class="mt-1 text-xs font-semibold" style="color:var(--brand)">{{ $count }} · {{ $totalMb }} MB</div></div>
 </div>
 
 <div class="card tbl-wrap mt-5 overflow-hidden">
@@ -18,7 +18,7 @@
         <tbody>
             @forelse($list as $b)
                 <tr>
-                    <td class="whitespace-nowrap font-bold">{{ $b->created_at->format('d.m.Y H:i') }}</td>
+                    <td class="whitespace-nowrap font-semibold">{{ $b->created_at->format('d.m.Y H:i') }}</td>
                     <td>{{ __('app.backup_kind') }}@if($b->note)<div class="muted text-xs">{{ $b->note }}</div>@endif</td>
                     <td>{{ $b->method === 'auto' ? __('app.automatic') : __('app.manual') }}@if($b->user)<div class="muted text-xs">{{ $b->user->name }}</div>@endif</td>
                     <td>{{ $b->status === 'ok' ? ($b->size >= 1048576 ? round($b->size / 1048576, 1).' MB' : round($b->size / 1024).' KB') : '—' }}</td>
@@ -50,7 +50,7 @@
     <section class="card card-pad" style="background:var(--tint)">
         <h2 class="h2 mb-3">{{ __('app.restore_order') }}</h2>
         @foreach([__('app.rs1'), __('app.rs2'), __('app.rs3'), __('app.rs4')] as $i => $t)
-            <div class="flex items-center gap-3 py-2 text-sm font-bold"><span class="step">{{ $i + 1 }}</span>{{ $t }}</div>
+            <div class="flex items-center gap-3 py-2 text-sm font-semibold"><span class="step">{{ $i + 1 }}</span>{{ $t }}</div>
         @endforeach
         <p class="field-hint mt-2">{{ __('app.external_backup') }}</p>
     </section>

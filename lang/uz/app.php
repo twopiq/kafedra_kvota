@@ -267,4 +267,13 @@ return [
     'degree_pick' => 'Ilmiy daraja / unvon (jadval bo\'yicha)',
     'no_tiers' => 'Bu lavozim uchun maosh jadvali yo\'q.',
     'base_pay' => 'bazaviy',
+    'sample_note' => 'Namuna ma\'lumot: bandlik va tizim ko\'rsatkichlari shartli',
+    'st_s' => ['under' => 'Vakansiya', 'full' => 'To\'lgan', 'over' => 'Oshgan'],
+    'kpi_depts' => 'Kafedralar', 'kpi_all_active' => 'Barchasi faol', 'kpi_total' => 'Jami shtat', 'kpi_quota_given' => 'Ajratilgan kvota',
+    'kpi_busy' => 'Band', 'kpi_filled_pct' => ':p% to\'lgan', 'kpi_free' => 'Bo\'sh', 'kpi_free_in' => ':n kafedrada vakansiya',
+    'col_status' => 'Holat', 'col_band_shtat' => 'Band / shtat', 'col_fill' => 'Bandlik', 'col_staff_list' => 'Xodimlar',
+    'academic_sub' => ':y o\'quv yili · shtat birliklari va bandlik', 'sort_by' => 'Tartib',
+    'pos_short' => ['professor' => 'Prof.', 'dotsent' => 'Dotsent', 'katta_oqituvchi' => 'Katta o\'q.', 'assistent' => 'Assist.'],
+    'pos_quota' => 'Lavozimlar kvotasi',
+    'login_sub' => 'Xodimlar va kvotani boshqarish uchun',
 ];

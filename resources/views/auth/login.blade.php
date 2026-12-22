@@ -1,8 +1,9 @@
 @extends('layouts.app')
 @section('title', __('app.login'))
 @section('content')
-<div class="card card-pad mx-auto mt-8 max-w-md p-7">
-    <div class="mb-5 flex items-center gap-3"><span class="logo">K</span><h1 class="h2">{{ __('app.login') }}</h1></div>
+<div class="card mx-auto mt-10 max-w-md p-7">
+    <h1 class="h1 mb-1">{{ __('app.login') }}</h1>
+    <p class="muted mb-5 text-sm">{{ __('app.login_sub') }}</p>
     <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
         <div><label class="label" for="email">Email</label><input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" class="input"></div>

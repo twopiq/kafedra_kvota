@@ -7,53 +7,62 @@
     $diffTotal = $quota['diff'];
 @endphp
 
-<a href="{{ route('home') }}" class="btn btn-sm mb-4"><x-icon name="left" size="16" /> {{ __('app.back_to_departments') }}</a>
+<nav class="crumbs no-print mb-3"><a href="{{ route('home') }}">{{ __('app.departments') }}</a><span>/</span><span class="cur">{{ $department->number }}-{{ __('app.kafedra_word') }}</span></nav>
 
-<section class="hero relative overflow-hidden p-6 sm:p-8" @if($department->image) style="background:#1B1650" @endif>
-    @if($department->image)<div class="absolute inset-0 opacity-35">@include('partials.dept-cover', ['department' => $department])</div>@endif
-    <div class="relative">
-        <div class="text-sm font-bold opacity-80">{{ sprintf('%02d', $department->number) }}-{{ __('app.kafedra_word') }}</div>
-        <h1 class="mt-1 text-2xl font-extrabold sm:text-4xl">{{ $department->name }}</h1>
-        <p class="mt-2 opacity-80">{{ __('app.staff_count', ['n' => $employees->total()]) }} · {{ __('app.academic_year', ['y' => \App\Models\Setting::get('academic_year')]) }}</p>
-        <div class="no-print mt-5 flex flex-wrap gap-2">
-            @if($canManage && ! $archive)<button type="button" onclick="openEmployee()" class="btn" style="background:#fff;color:#1B1650;border-color:#fff"><x-icon name="plus" /> {{ __('app.add_employee') }}</button>@endif
-            @auth<a href="{{ route('export.department', $department) }}" class="btn btn-ghost-hero"><x-icon name="download" /> Excel</a>@endauth
-            @if($canManage)<button type="button" onclick="openModal('importModal')" class="btn btn-ghost-hero"><x-icon name="upload" /> {{ __('app.import') }}</button>@endif
-            <a href="{{ route('departments.print', ['department' => $department] + request()->query()) }}" target="_blank" class="btn btn-ghost-hero"><x-icon name="printer" /> {{ __('app.print') }}</a>
-            @if(auth()->check() && auth()->user()->isAdmin())
-                @php $dp = ['url' => route('departments.quota', $department), 'delete' => route('departments.destroy', $department), 'number' => $department->number, 'name' => $department->name, 'color' => $department->color, 'quota_professor' => (float) $department->quota_professor, 'quota_dotsent' => (float) $department->quota_dotsent, 'quota_katta' => (float) $department->quota_katta, 'quota_assistent' => (float) $department->quota_assistent]; @endphp
-                <button type="button" class="btn btn-ghost-hero" data-dept="{{ json_encode($dp, JSON_UNESCAPED_UNICODE) }}" onclick="openDept(JSON.parse(this.dataset.dept))"><x-icon name="sun" /> {{ __('app.edit_department') }}</button>
-            @endif
-            @if($canManage)
-                <button type="button" onclick="openModal('imageModal')" class="btn btn-ghost-hero"><x-icon name="image" /> {{ __('app.image') }}</button>
-                <a href="{{ $archive ? route('departments.show', $department) : route('departments.show', ['department' => $department, 'arxiv' => 1]) }}" class="btn btn-ghost-hero">{{ $archive ? __('app.show_active') : __('app.archive') }}</a>
-                @if($pendingRequest)<span class="btn" style="background:#FEF0D6;color:#8A5200;border-color:#FEF0D6">{{ __('app.pending_request') }}</span>
-                @else<button type="button" onclick="openModal('requestModal')" class="btn btn-coral">{{ __('app.request_change') }}</button>@endif
-            @endif
+<div class="flex flex-wrap items-start justify-between gap-4">
+    <div class="flex min-w-0 items-start gap-4">
+        @if($department->image)<div class="hidden h-16 w-16 flex-none overflow-hidden rounded-md sm:block" style="border:1px solid var(--line)">@include('partials.dept-cover', ['department' => $department])</div>@endif
+        <div class="min-w-0">
+            <h1 class="h1">{{ $department->name }}</h1>
+            <p class="muted mt-1 text-sm">{{ $department->number }}-{{ __('app.kafedra_word') }} · {{ __('app.staff_count', ['n' => $employees->total()]) }}</p>
         </div>
     </div>
-</section>
-
-<section class="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-    @foreach($quota['positions'] as $pos => $p)
-        <div class="card card-pad">
-            <div class="muted text-sm font-semibold">{{ __('app.pos.'.$pos) }}</div>
-            <div class="mt-1 text-2xl font-extrabold">{{ Fmt::n($p['occupied']) }} <span class="muted text-base font-bold">/ {{ Fmt::n($p['quota']) }}</span></div>
-            <div class="progress my-2"><i class="bar-{{ $p['status'] }}" style="width: {{ Fmt::pct($p['occupied'], $p['quota']) }}%"></i></div>
-            @include('partials.quota-badge', ['status' => $p['status']])
-        </div>
-    @endforeach
-    <div class="tile tile-deep">
-        <div class="text-sm font-semibold opacity-80">{{ __('app.total') }}</div>
-        <div class="mt-1 text-2xl font-extrabold">{{ Fmt::n($quota['occupied']) }} <span class="text-base font-bold opacity-70">/ {{ Fmt::n($quota['quota']) }}</span></div>
-        <div class="mt-3 text-xs font-bold opacity-85">{{ __('app.difference') }}: {{ $diffTotal > 0 ? '-' : ($diffTotal < 0 ? '+' : '') }}{{ Fmt::n(abs($diffTotal)) }} {{ __('app.shtat') }}</div>
+    <div class="no-print flex flex-wrap items-center gap-2">
+        @if($canManage && ! $archive)<button type="button" onclick="openEmployee()" class="btn btn-primary"><x-icon name="plus" size="16" /> {{ __('app.add_employee') }}</button>@endif
+        @if($canManage)<button type="button" onclick="openModal('importModal')" class="btn"><x-icon name="upload" size="16" /> {{ __('app.import') }}</button>@endif
+        @auth<a href="{{ route('export.department', $department) }}" class="btn"><x-icon name="download" size="16" /> Excel</a>@endauth
+        <details class="relative">
+            <summary class="btn icon-btn" style="width:40px;list-style:none;cursor:pointer" aria-label="{{ __('app.actions') }}"><x-icon name="menu" size="16" /></summary>
+            <div class="card absolute right-0 z-20 mt-1 flex w-60 flex-col p-1 text-sm" style="box-shadow:0 8px 24px rgba(16,24,40,.12)">
+                <a href="{{ route('departments.print', ['department' => $department] + request()->query()) }}" target="_blank" class="btn btn-link justify-start" style="color:var(--text)"><x-icon name="printer" size="16" /> {{ __('app.print') }}</a>
+                @if(auth()->check() && auth()->user()->isAdmin())
+                    @php $dp = ['url' => route('departments.quota', $department), 'delete' => route('departments.destroy', $department), 'number' => $department->number, 'name' => $department->name, 'color' => $department->color, 'quota_professor' => (float) $department->quota_professor, 'quota_dotsent' => (float) $department->quota_dotsent, 'quota_katta' => (float) $department->quota_katta, 'quota_assistent' => (float) $department->quota_assistent]; @endphp
+                    <button type="button" class="btn btn-link justify-start" style="color:var(--text)" data-dept="{{ json_encode($dp, JSON_UNESCAPED_UNICODE) }}" onclick="openDept(JSON.parse(this.dataset.dept))"><x-icon name="sun" size="16" /> {{ __('app.edit_department') }}</button>
+                @endif
+                @if($canManage)
+                    <button type="button" onclick="openModal('imageModal')" class="btn btn-link justify-start" style="color:var(--text)"><x-icon name="image" size="16" /> {{ __('app.image') }}</button>
+                    <a href="{{ $archive ? route('departments.show', $department) : route('departments.show', ['department' => $department, 'arxiv' => 1]) }}" class="btn btn-link justify-start" style="color:var(--text)"><x-icon name="inbox" size="16" /> {{ $archive ? __('app.show_active') : __('app.archive') }}</a>
+                    @if($pendingRequest)<span class="px-3 py-2 text-xs" style="color:var(--warn)">{{ __('app.pending_request') }}</span>
+                    @else<button type="button" onclick="openModal('requestModal')" class="btn btn-link justify-start"><x-icon name="check" size="16" /> {{ __('app.request_change') }}</button>@endif
+                @endif
+            </div>
+        </details>
     </div>
-</section>
+</div>
+
+<div class="card tbl-wrap mt-5 overflow-hidden">
+    <table class="tbl">
+        <thead><tr><th>{{ __('app.col_position') }}</th><th>{{ __('app.quota') }}</th><th>{{ __('app.occupied') }}</th><th>{{ __('app.difference') }}</th><th>{{ __('app.col_status') }}</th></tr></thead>
+        <tbody>
+            @foreach($quota['positions'] as $pos => $p)
+                <tr>
+                    <td class="font-medium">{{ __('app.pos.'.$pos) }}</td>
+                    <td class="num">{{ Fmt::n($p['quota']) }}</td>
+                    <td class="num">{{ Fmt::n($p['occupied']) }}</td>
+                    <td class="num">{{ $p['diff'] > 0 ? '−' : ($p['diff'] < 0 ? '+' : '') }}{{ Fmt::n(abs($p['diff'])) }}</td>
+                    <td>@include('partials.quota-badge', ['status' => $p['status'], 'short' => true])</td>
+                </tr>
+            @endforeach
+        </tbody>
+        <tfoot><tr><td>{{ __('app.total') }}</td><td class="num">{{ Fmt::n($quota['quota']) }}</td><td class="num">{{ Fmt::n($quota['occupied']) }}</td><td class="num">{{ $diffTotal > 0 ? '−' : ($diffTotal < 0 ? '+' : '') }}{{ Fmt::n(abs($diffTotal)) }}</td><td></td></tr></tfoot>
+    </table>
+</div>
 <p class="field-hint">{{ __('app.quota_note') }}</p>
 
-<form method="GET" class="no-print mt-5 flex flex-wrap gap-2">
+<h2 class="h2 mt-8">{{ __('app.col_staff_list') }}</h2>
+<form method="GET" class="no-print mt-3 flex flex-wrap gap-2">
     @if($archive)<input type="hidden" name="arxiv" value="1">@endif
-    <div class="relative min-w-[220px] flex-1 sm:max-w-sm">
+    <div class="relative min-w-[220px] flex-1 sm:max-w-xs">
         <span class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 muted"><x-icon name="search" size="16" /></span>
         <input name="q" value="{{ request('q') }}" placeholder="{{ __('app.search_staff') }}" class="input" style="padding-left:40px">
     </div>
@@ -65,7 +74,7 @@
         <option value="">{{ __('app.all_employments') }}</option>
         @foreach($employments as $e)<option value="{{ $e }}" @selected(request('employment') === $e)>{{ __('app.emp.'.$e) }}</option>@endforeach
     </select>
-    <button class="btn btn-soft">{{ __('app.filter') }}</button>
+    <button class="btn">{{ __('app.filter') }}</button>
     @if(request()->hasAny(['q','position','employment']))<a href="{{ route('departments.show', $department) }}" class="btn">{{ __('app.reset') }}</a>@endif
 </form>
 
@@ -88,7 +97,7 @@
                 @endphp
                 <tr>
                     <td class="muted">{{ $employees->firstItem() + $i }}</td>
-                    <td class="font-bold">{{ $e->full_name }}
+                    <td class="font-medium">{{ $e->full_name }}
                         @if(! $e->is_active)<span class="chip chip-plain ml-1">{{ __('app.inactive') }}</span>@endif
                         @if(! $e->is_public)<span class="chip chip-plain ml-1">{{ __('app.hidden_public') }}</span>@endif
                         @auth @if($e->email)<div class="muted text-xs font-normal">{{ $e->email }}</div>@endif @endauth</td>
@@ -96,7 +105,7 @@
                     <td>{{ __('app.emp.'.$e->employment) }}</td>
                     @auth<td>{{ Fmt::n($e->rate) }}</td>@endauth
                     <td>@if($e->degree)<span class="chip chip-plain chip-nodot" title="{{ __('app.pay.'.$e->degree) }}">{{ \App\Support\Pay::short($e->degree) }}</span>@else — @endif</td>
-                    @if($canManage)<td class="whitespace-nowrap font-bold">{{ \App\Support\Pay::money($e->salary) }}</td>@endif
+                    @if($canManage)<td class="whitespace-nowrap font-semibold">{{ \App\Support\Pay::money($e->salary) }}</td>@endif
                     @auth<td>{{ $e->phone ?: '—' }}</td>@endauth
                     @if($canManage)
                         <td class="no-print whitespace-nowrap">
@@ -124,7 +133,7 @@
         <form id="empForm" method="POST" class="card space-y-3" style="max-width:560px">
             @csrf
             <input type="hidden" name="_method" id="empMethod" value="POST">
-            <h3 id="empTitle" class="h2"></h3>
+            <h3 id="empTitle" class="h1" style="font-size:18px"></h3>
             <label class="block text-sm font-semibold">{{ __('app.col_name') }} *<input name="full_name" id="f_full_name" required class="input"></label>
             <div class="grid grid-cols-2 gap-3">
                 <label class="block text-sm font-semibold">{{ __('app.col_position') }} *

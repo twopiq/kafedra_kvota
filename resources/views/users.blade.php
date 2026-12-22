@@ -22,7 +22,7 @@
             @foreach($users as $u)
                 @php $payload = ['id' => $u->id, 'name' => $u->name, 'email' => $u->email, 'role' => $u->role, 'department_id' => $u->department_id]; @endphp
                 <tr>
-                    <td class="font-bold">{{ $u->name }}</td>
+                    <td class="font-semibold">{{ $u->name }}</td>
                     <td>{{ $u->email }}</td>
                     <td><span class="chip chip-ok">{{ __('app.role.'.$u->role) }}</span></td>
                     <td>{{ $scope($u) }}</td>
@@ -44,7 +44,7 @@
         <thead><tr><th>{{ __('app.right') }}</th>@foreach(['admin', 'moderator', 'mudir', 'kuzatuvchi'] as $r)<th class="text-center">{{ __('app.role.'.$r) }}</th>@endforeach</tr></thead>
         <tbody>
             @foreach($perms as $label => $cols)
-                <tr><td class="font-bold">{{ $label }}</td>@foreach($cols as $c)<td class="text-center">@if($c)<span style="color:var(--ok)"><x-icon name="check" /></span>@else<span class="muted">—</span>@endif</td>@endforeach</tr>
+                <tr><td class="font-semibold">{{ $label }}</td>@foreach($cols as $c)<td class="text-center">@if($c)<span style="color:var(--ok)"><x-icon name="check" /></span>@else<span class="muted">—</span>@endif</td>@endforeach</tr>
             @endforeach
         </tbody>
     </table>

@@ -18,7 +18,7 @@
         [__('app.disk'), $disk['used_pct'] ?? null, $disk ? $disk['used_pct'].'%' : '—', $disk ? __('app.free_gb', ['n' => $disk['free_gb']]) : __('app.unavailable')],
         [__('app.db_size'), $dbSize['pct'], $dbSize['mb'] ? $dbSize['pct'].'%' : '—', $dbSize['mb'].' / '.$dbSize['limit'].' MB'],
     ] as [$label, $pct, $big, $sub])
-        <div class="card card-pad"><div class="muted text-sm font-semibold">{{ $label }}</div><div class="mt-1 text-3xl font-extrabold">{{ $big }}</div><div class="progress my-2"><i class="{{ $meter($pct) }}" style="width: {{ (int) $pct }}%"></i></div><div class="muted text-xs">{{ $sub }}</div></div>
+        <div class="card card-pad"><div class="muted text-sm font-semibold">{{ $label }}</div><div class="mt-1 text-3xl font-semibold">{{ $big }}</div><div class="progress my-2"><i class="{{ $meter($pct) }}" style="width: {{ (int) $pct }}%"></i></div><div class="muted text-xs">{{ $sub }}</div></div>
     @endforeach
 </div>
 

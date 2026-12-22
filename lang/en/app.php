@@ -267,4 +267,13 @@ return [
     'degree_pick' => 'Degree / title (per pay table)',
     'no_tiers' => 'There is no pay table for this position.',
     'base_pay' => 'base',
+    'sample_note' => 'Sample data: occupancy and system figures are illustrative',
+    'st_s' => ['under' => 'Vacancy', 'full' => 'Filled', 'over' => 'Over'],
+    'kpi_depts' => 'Departments', 'kpi_all_active' => 'All active', 'kpi_total' => 'Total positions', 'kpi_quota_given' => 'Allocated quota',
+    'kpi_busy' => 'Filled', 'kpi_filled_pct' => ':p% filled', 'kpi_free' => 'Vacant', 'kpi_free_in' => 'Vacancies in :n departments',
+    'col_status' => 'Status', 'col_band_shtat' => 'Filled / quota', 'col_fill' => 'Occupancy', 'col_staff_list' => 'Staff',
+    'academic_sub' => ':y academic year · staffing units and occupancy', 'sort_by' => 'Sort',
+    'pos_short' => ['professor' => 'Prof.', 'dotsent' => 'Assoc.', 'katta_oqituvchi' => 'Sr. lect.', 'assistent' => 'Assist.'],
+    'pos_quota' => 'Quota by position',
+    'login_sub' => 'Manage staff and quotas',
 ];

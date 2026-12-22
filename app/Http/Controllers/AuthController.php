@@ -18,7 +18,7 @@ class AuthController extends Controller
 
     public function showLogin()
     {
-        return Auth::check() ? redirect()->route('home') : view('auth.login');
+        return Auth::check() ? redirect()->route(Auth::user()->isAdmin() ? 'admin' : 'home') : view('auth.login');
     }
 
     public function login(Request $request)
@@ -37,7 +37,7 @@ class AuthController extends Controller
             $request->session()->regenerate();
             Audit::record('auth.login', $data['email']);
 
-            return redirect()->intended(route('home'));
+            return redirect()->intended(Auth::user()->isAdmin() ? route('admin') : route('home'));
         }
 
         RateLimiter::hit($key, 300);

@@ -11,7 +11,8 @@ class HomeController extends Controller
     public function index(Request $request, QuotaService $quota)
     {
         $q = trim((string) $request->query('q', ''));
-        $rows = $quota->rows();
+        $all = $quota->rows();
+        $rows = $all;
         if (in_array($request->query('status'), ['under', 'full', 'over'], true)) {
             $rows = $rows->where('status', $request->query('status'))->values();
         }
@@ -26,6 +27,8 @@ class HomeController extends Controller
                 || $matched->contains($r['department']->id))->values();
         }
 
-        return view('home', ['rows' => $rows, 'counts' => $counts, 'q' => $q]);
+        $status = array_map(fn ($st) => $all->where('status', $st)->count(), ['under' => 'under', 'full' => 'full', 'over' => 'over']);
+
+        return view('home', ['rows' => $rows, 'counts' => $counts, 'q' => $q, 'totals' => $quota->totals($all), 'status' => $status, 'total' => $all->count()]);
     }
 }

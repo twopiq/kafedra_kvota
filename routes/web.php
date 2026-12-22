@@ -1,6 +1,9 @@
 <?php
 
+use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AuditController;
+use App\Http\Controllers\BackupController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\EmployeeController;
@@ -44,13 +47,23 @@ Route::middleware('auth')->group(function () {
     Route::post('/kafedra/{department}/import/tasdiq', [ExcelController::class, 'confirm'])->name('import.confirm');
     Route::post('/kafedra/{department}/import/bekor', [ExcelController::class, 'cancel'])->name('import.cancel');
     Route::get('/tarix', [SnapshotController::class, 'index'])->name('history')->middleware('role:admin,moderator');
+    Route::get('/sorovlar', [QuotaRequestController::class, 'index'])->name('requests')->middleware('role:admin,moderator');
 
     Route::middleware('role:admin')->group(function () {
         Route::get('/jurnal', [AuditController::class, 'index'])->name('audit');
         Route::get('/eksport/zaxira', [ExcelController::class, 'backup'])->name('export.backup');
         Route::post('/tarix', [SnapshotController::class, 'store'])->name('history.store');
         Route::delete('/tarix/{snapshot}', [SnapshotController::class, 'destroy'])->name('history.destroy');
-        Route::get('/sorovlar', [QuotaRequestController::class, 'index'])->name('requests');
+        Route::get('/boshqaruv', [AdminController::class, 'dashboard'])->name('admin');
+        Route::get('/server', [AdminController::class, 'server'])->name('server');
+        Route::get('/zaxira', [BackupController::class, 'index'])->name('backups');
+        Route::post('/zaxira', [BackupController::class, 'store'])->name('backups.store');
+        Route::get('/zaxira/{backup}/yuklash', [BackupController::class, 'download'])->name('backups.download');
+        Route::post('/zaxira/{backup}/tiklash', [BackupController::class, 'restore'])->name('backups.restore');
+        Route::put('/zaxira/sozlama', [BackupController::class, 'settings'])->name('backups.settings');
+        Route::get('/sozlamalar', [SettingsController::class, 'index'])->name('settings');
+        Route::put('/sozlamalar', [SettingsController::class, 'update'])->name('settings.update');
+        Route::post('/sozlamalar/namuna-ochirish', [SettingsController::class, 'clearDemo'])->name('settings.clear-demo');
         Route::post('/sorovlar/{quotaRequest}', [QuotaRequestController::class, 'decide'])->name('requests.decide');
         Route::put('/kafedra/{department}/kvota', [DepartmentController::class, 'quota'])->name('departments.quota');
         Route::get('/foydalanuvchilar', [UserController::class, 'index'])->name('users.index');

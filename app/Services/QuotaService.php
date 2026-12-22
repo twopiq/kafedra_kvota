@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Department;
 use App\Models\Employee;
+use App\Models\Setting;
 use Illuminate\Support\Collection;
 
 class QuotaService
@@ -18,6 +19,12 @@ class QuotaService
 
     public const COUNTED_EMPLOYMENTS = ['asosiy', 'orindosh'];
 
+    /** Kvotaga sanaladigan ish turlari (sozlamada soatbay ham yoqilishi mumkin). */
+    public static function counted(): array
+    {
+        return Setting::bool('include_hourly') ? [...self::COUNTED_EMPLOYMENTS, 'soatbay'] : self::COUNTED_EMPLOYMENTS;
+    }
+
     public function status(float $quota, float $occupied): string
     {
         $q = round($quota, 2);
@@ -31,7 +38,7 @@ class QuotaService
     {
         $sums = Employee::query()
             ->whereIn('position', array_keys(self::MAP))
-            ->whereIn('employment', self::COUNTED_EMPLOYMENTS)
+            ->whereIn('employment', self::counted())
             ->where('is_active', true)
             ->selectRaw('department_id, position, SUM(rate) as total')
             ->groupBy('department_id', 'position')
@@ -71,7 +78,7 @@ class QuotaService
     /** Xodim kvotaga sanaladimi va qancha. */
     public function contribution(string $position, string $employment, float $rate, bool $active): float
     {
-        return ($active && isset(self::MAP[$position]) && in_array($employment, self::COUNTED_EMPLOYMENTS, true)) ? $rate : 0.0;
+        return ($active && isset(self::MAP[$position]) && in_array($employment, self::counted(), true)) ? $rate : 0.0;
     }
 
     /** O'zgarishdan keyin lavozim kvotasi oshsa: [kvota, keyin] aks holda null. */
@@ -85,7 +92,7 @@ class QuotaService
         }
         $occ = (float) Employee::where('department_id', $d->id)
             ->where('position', $new['position'])->where('is_active', true)
-            ->whereIn('employment', self::COUNTED_EMPLOYMENTS)
+            ->whereIn('employment', self::counted())
             ->when($existing, fn ($q) => $q->where('id', '!=', $existing->id))
             ->sum('rate');
         $after = round($occ + $add, 2);

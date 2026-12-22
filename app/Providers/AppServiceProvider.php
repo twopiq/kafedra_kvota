@@ -19,6 +19,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (! class_exists('Fmt', false)) {
+            class_alias(\App\Support\Fmt::class, 'Fmt');
+        }
         //
     }
 }

@@ -26,7 +26,7 @@ class AuthController extends Controller
         $data = $request->validate(['email' => 'required|email', 'password' => 'required']);
         $key = 'login:'.mb_strtolower($data['email']).'|'.$request->ip();
 
-        if (RateLimiter::tooManyAttempts($key, 5)) {
+        if (\App\Models\Setting::bool('login_lockout') && RateLimiter::tooManyAttempts($key, 5)) {
             Audit::record('auth.locked', $data['email']);
 
             return back()->withErrors(['email' => __('app.too_many_attempts', ['s' => RateLimiter::availableIn($key)])])->onlyInput('email');

@@ -22,3 +22,11 @@ Namuna hisoblar (parollar `.env` dagi `ADMIN_PASSWORD`, `DEMO_PASSWORD`; faqat b
 ```bash
 php artisan test
 ```
+
+## Dizayn va namuna ma'lumot
+
+- Dizayn: Manrope shrifti, indigo palitra, ochiq/qorong'i rejim, mobil moslashuv. Stillar `resources/css/app.css`da, tayyor fayl `public/css/app.css` repoga kiritilgan (serverda Node kerak emas).
+- Stilni o'zgartirsangiz: `npm install && npm run build:css`.
+- Admin panel (`/boshqaruv`): Server holati, Zaxira nusxalar, Amallar jurnali, Sozlamalar, So'rovlar va tarix, Foydalanuvchilar.
+- Zaxira: kuniga bir marta admin panelga kirilganda avtomatik yaratiladi (bepul serverda cron yo'q), Excel ko'rinishida bazada saqlanadi, parol bilan tiklanadi.
+- Namuna xodimlar (izohi `[namuna]`) birinchi ishga tushirishda qo'shiladi va **Sozlamalar → Namuna ma'lumot** tugmasi bilan o'chiriladi. Qo'shilmasligi uchun: `SEED_DEMO=false`.

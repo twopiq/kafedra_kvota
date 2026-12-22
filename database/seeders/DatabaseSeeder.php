@@ -69,5 +69,8 @@ class DatabaseSeeder extends Seeder
                 'department_id' => $deptNo ? Department::where('number', $deptNo)->value('id') : null,
             ]);
         }
+        if (env('SEED_DEMO', true)) {
+            $this->call(DemoSeeder::class);
+        }
     }
 }

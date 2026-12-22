@@ -18,7 +18,7 @@ class StatsController extends Controller
             'rows' => $all->when($filter, fn ($c) => $c->where('status', $filter))
                 ->when($q !== '', fn ($c) => $c->filter(fn ($r) => str_contains(mb_strtolower($r['department']->name), mb_strtolower($q))))->values(),
             'q' => $q,
-            'totals' => $quota->totals($all),
+            'totals' => $quota->totals($all), 'all' => $all,
             'filter' => $filter,
         ]);
     }

@@ -36,7 +36,7 @@ class EmployeeController extends Controller
     /** Kvota oshsa: mudir uchun blok, admin/moderator uchun ogohlantirish. */
     private function guard(Request $request, Department $d, array $data, QuotaService $quota, ?Employee $existing = null)
     {
-        $over = $quota->overflow($d, $data, $existing);
+        $over = \App\Models\Setting::bool('warn_overflow') ? $quota->overflow($d, $data, $existing) : null;
         if (! $over) {
             return [null, null];
         }

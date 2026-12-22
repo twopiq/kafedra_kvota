@@ -17,14 +17,9 @@ class SnapshotController extends Controller
         ])->all();
     }
 
-    public function index(Request $request, QuotaService $quota)
+    public function index(Request $request)
     {
-        $snapshots = QuotaSnapshot::latest('id')->get();
-        $base = $snapshots->firstWhere('id', (int) $request->query('a')) ?? $snapshots->first();
-        $now = collect($this->pack($quota))->keyBy('number');
-        $then = $base ? collect($base->data)->keyBy('number') : collect();
-
-        return view('history', ['snapshots' => $snapshots, 'base' => $base, 'now' => $now, 'then' => $then]);
+        return redirect()->route('requests', array_filter(['a' => $request->query('a')]));
     }
 
     public function store(Request $request, QuotaService $quota)
@@ -33,7 +28,7 @@ class SnapshotController extends Controller
         $s = QuotaSnapshot::create(['label' => $data['label'], 'user_id' => $request->user()->id, 'data' => $this->pack($quota)]);
         Audit::record('snapshot.created', $s->label, 'snapshot', $s->id);
 
-        return redirect()->route('history', ['a' => $s->id])->with('ok', __('app.saved'));
+        return redirect()->route('requests', ['a' => $s->id])->with('ok', __('app.saved'));
     }
 
     public function destroy(QuotaSnapshot $snapshot)
@@ -41,6 +36,6 @@ class SnapshotController extends Controller
         Audit::record('snapshot.deleted', $snapshot->label, 'snapshot', $snapshot->id);
         $snapshot->delete();
 
-        return redirect()->route('history')->with('ok', __('app.deleted'));
+        return redirect()->route('requests')->with('ok', __('app.deleted'));
     }
 }

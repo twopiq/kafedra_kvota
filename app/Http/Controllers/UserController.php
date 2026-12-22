@@ -13,7 +13,7 @@ class UserController extends Controller
     public function index()
     {
         return view('users', [
-            'users' => User::with('department')->orderBy('id')->get(),
+            'users' => User::with('department')->when(($q = trim((string) request('q', ''))) !== '', fn ($x) => $x->where(fn ($w) => $w->whereRaw('LOWER(name) LIKE ?', ['%'.mb_strtolower($q).'%'])->orWhereRaw('LOWER(email) LIKE ?', ['%'.mb_strtolower($q).'%'])))->orderBy('id')->get(),
             'departments' => Department::orderBy('number')->get(),
         ]);
     }

@@ -11,11 +11,19 @@ class QuotaRequestController extends Controller
 {
     private const FIELDS = ['quota_professor', 'quota_dotsent', 'quota_katta', 'quota_assistent'];
 
-    public function index()
+    public function index(Request $request, \App\Services\QuotaService $quota)
     {
+        $tab = in_array($request->query('tab'), ['approved', 'rejected'], true) ? $request->query('tab') : 'pending';
+        $snapshots = \App\Models\QuotaSnapshot::latest('id')->get();
+        $base = $snapshots->firstWhere('id', (int) $request->query('a')) ?? $snapshots->first();
+        $now = $quota->rows()->map(fn ($r) => ['number' => $r['department']->number, 'name' => $r['department']->name, 'quota' => $r['quota'], 'occupied' => $r['occupied']])->keyBy('number');
+
         return view('requests', [
-            'pending' => QuotaRequest::with(['department', 'user'])->where('status', 'pending')->latest()->get(),
-            'done' => QuotaRequest::with(['department', 'user'])->where('status', '!=', 'pending')->latest('decided_at')->limit(30)->get(),
+            'tab' => $tab,
+            'counts' => QuotaRequest::selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
+            'items' => QuotaRequest::with(['department', 'user'])->where('status', $tab)->latest('id')->limit(50)->get(),
+            'snapshots' => $snapshots, 'base' => $base, 'now' => $now,
+            'then' => $base ? collect($base->data)->keyBy('number') : collect(),
         ]);
     }
 

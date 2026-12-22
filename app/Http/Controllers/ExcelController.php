@@ -228,25 +228,12 @@ class ExcelController extends Controller
         return redirect()->route('departments.show', $department);
     }
 
-    /** To'liq zaxira nusxa (admin): kafedralar, kvotalar, barcha xodimlar (arxivdagilar ham). */
-    public function backup()
+    /** Hozirgi holatning to'liq Excel nusxasi (admin): kafedralar, kvotalar, barcha xodimlar. */
+    public function backup(\App\Services\BackupService $svc)
     {
         Audit::record('export.backup');
-        $book = new Spreadsheet();
-        $d = $book->getActiveSheet()->setTitle('Kafedralar');
-        $this->put($d, ['number', 'name', 'quota_professor', 'quota_dotsent', 'quota_katta', 'quota_assistent', 'color'], 1);
-        $r = 2;
-        foreach (Department::orderBy('number')->get() as $x) {
-            $this->put($d, [$x->number, $x->name, (float) $x->quota_professor, (float) $x->quota_dotsent, (float) $x->quota_katta, (float) $x->quota_assistent, $x->color], $r++);
-        }
-        $e = $book->createSheet()->setTitle('Xodimlar');
-        $this->put($e, ['department_number', 'full_name', 'position', 'employment', 'rate', 'degree', 'phone', 'email', 'notes', 'is_active', 'is_public', 'archived'], 1);
-        $r = 2;
-        foreach (Employee::withTrashed()->with('department')->orderBy('department_id')->orderBy('id')->get() as $x) {
-            $this->put($e, [$x->department->number, $x->full_name, $x->position, $x->employment, $x->rate, $x->degree, $x->phone, $x->email, $x->notes, (int) $x->is_active, (int) $x->is_public, $x->deleted_at ? 1 : 0], $r++);
-        }
 
-        return $this->download($book, 'zaxira-'.now()->format('Y-m-d').'.xlsx');
+        return $this->download($svc->spreadsheet(), 'zaxira-'.now()->format('Y-m-d').'.xlsx');
     }
 
     private function norm(string $s): string

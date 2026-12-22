@@ -1,18 +1,14 @@
 @extends('layouts.app')
 @section('title', __('app.login'))
 @section('content')
-<div class="mx-auto mt-10 max-w-sm rounded-xl bg-white p-6 shadow dark:bg-slate-800">
-    <h1 class="mb-4 text-xl font-bold">{{ __('app.login') }}</h1>
+<div class="card card-pad mx-auto mt-8 max-w-md p-7">
+    <div class="mb-5 flex items-center gap-3"><span class="logo">K</span><h1 class="h2">{{ __('app.login') }}</h1></div>
     <form method="POST" action="{{ route('login') }}" class="space-y-4">
         @csrf
-        <label class="block text-sm">Email
-            <input type="email" name="email" value="{{ old('email') }}" required autofocus class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-600 dark:bg-slate-900">
-        </label>
-        <label class="block text-sm">{{ __('app.password') }}
-            <input type="password" name="password" required class="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 dark:border-slate-600 dark:bg-slate-900">
-        </label>
-        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember"> {{ __('app.remember') }}</label>
-        <button class="w-full rounded-md bg-blue-600 py-2 font-medium text-white hover:bg-blue-700">{{ __('app.login') }}</button>
+        <div><label class="label" for="email">Email</label><input id="email" type="email" name="email" value="{{ old('email') }}" required autofocus autocomplete="username" class="input"></div>
+        <div><label class="label" for="password">{{ __('app.password') }}</label><input id="password" type="password" name="password" required autocomplete="current-password" class="input"></div>
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="remember" class="h-4 w-4"> {{ __('app.remember') }}</label>
+        <button class="btn btn-primary w-full"><x-icon name="lock" /> {{ __('app.login') }}</button>
     </form>
 </div>
 @endsection

@@ -166,9 +166,10 @@ class AppTest extends TestCase
         $admin = $this->user('admin');
         $this->actingAs($admin)->post('/tarix', ['label' => '2026 boshi'])->assertRedirect();
         $this->emp($d, ['full_name' => 'Keyin kelgan']);
-        $this->actingAs($admin)->get('/tarix')->assertOk()->assertSee('2026 boshi');
-        $this->actingAs($this->user('moderator'))->get('/tarix')->assertOk();
-        $this->actingAs($this->user('kuzatuvchi'))->get('/tarix')->assertForbidden();
+        $this->actingAs($admin)->get('/tarix')->assertRedirect('/sorovlar');
+        $this->actingAs($admin)->get('/sorovlar')->assertOk()->assertSee('2026 boshi');
+        $this->actingAs($this->user('moderator'))->get('/sorovlar')->assertOk();
+        $this->actingAs($this->user('kuzatuvchi'))->get('/sorovlar')->assertForbidden();
     }
 
     public function test_import_preview_then_confirm_and_formula_safety(): void
@@ -299,5 +300,79 @@ class AppTest extends TestCase
         foreach (['uz', 'ru', 'en'] as $l) {
             $this->withSession(['locale' => $l])->get('/statistika')->assertOk();
         }
+    }
+
+    public function test_admin_pages_open_for_admin_only(): void
+    {
+        $this->dept(1);
+        $admin = $this->user('admin');
+        foreach (['/boshqaruv', '/server', '/zaxira', '/sozlamalar', '/foydalanuvchilar', '/jurnal', '/sorovlar'] as $url) {
+            $this->actingAs($admin)->get($url)->assertOk();
+            $this->actingAs($this->user('moderator'))->get($url)->assertStatus($url === '/sorovlar' ? 200 : 403);
+        }
+        auth()->logout();
+        $this->get('/server')->assertRedirect('/kirish');
+    }
+
+    public function test_settings_change_counting_rules(): void
+    {
+        $d = $this->dept(1, ['quota_dotsent' => 2]);
+        $this->emp($d, ['position' => 'dotsent', 'employment' => 'soatbay', 'rate' => 0.5]);
+        $q = app(\App\Services\QuotaService::class);
+        $this->assertEquals(0, $q->forDepartment($d)['occupied']);
+        \App\Models\Setting::put('include_hourly', '1');
+        $this->assertEquals(0.5, $q->forDepartment($d)['occupied']);
+
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->put('/sozlamalar', ['site_name' => 'Test sayt', 'academic_year' => '2027-2028'])->assertSessionHasNoErrors();
+        $this->assertEquals('Test sayt', \App\Models\Setting::get('site_name'));
+        $this->assertEquals('0', \App\Models\Setting::get('include_hourly'));   // belgilanmagan toggle o'chadi
+        $this->actingAs($admin)->put('/sozlamalar', ['site_name' => 'X', 'academic_year' => 'noto\'g\'ri'])->assertSessionHasErrors('academic_year');
+    }
+
+    public function test_backup_create_download_and_restore(): void
+    {
+        $d = $this->dept(3, ['name' => 'Asl kafedra']);
+        $this->emp($d, ['full_name' => 'Asl Xodim']);
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post('/zaxira')->assertRedirect();
+        $b = \App\Models\Backup::first();
+        $this->assertEquals('ok', $b->status);
+        $this->assertGreaterThan(1000, $b->size);
+        $this->actingAs($admin)->get("/zaxira/{$b->id}/yuklash")->assertOk();
+
+        // ma'lumotni buzamiz, keyin tiklaymiz
+        \App\Models\Employee::query()->forceDelete();
+        $d->update(['name' => 'Buzilgan']);
+        $this->actingAs($admin)->post("/zaxira/{$b->id}/tiklash", ['password' => 'xato-parol'])->assertSessionHasErrors('password');
+        $this->assertEquals('Buzilgan', $d->fresh()->name);
+
+        $this->actingAs($admin)->post("/zaxira/{$b->id}/tiklash", ['password' => 'password'])->assertSessionHasNoErrors();
+        $this->assertEquals('Asl kafedra', $d->fresh()->name);
+        $this->assertEquals(['Asl Xodim'], \App\Models\Employee::pluck('full_name')->all());
+        $this->assertTrue(\App\Models\Backup::where('note', 'like', 'Tiklashdan oldingi%')->exists()); // avval joriy holat saqlangan
+        $this->assertTrue(AuditLog::where('action', 'backup.restored')->exists());
+    }
+
+    public function test_demo_seeder_matches_design_and_can_be_cleared(): void
+    {
+        $this->seed();
+        $q = app(\App\Services\QuotaService::class);
+        $t = $q->totals($q->rows());
+        $this->assertEquals(330, $t['quota']);
+        $this->assertEquals(314, $t['occupied']);
+        $rows = $q->rows();
+        $this->assertEquals([9, 4, 1], [$rows->where('status', 'under')->count(), $rows->where('status', 'full')->count(), $rows->where('status', 'over')->count()]);
+
+        $this->actingAs(User::where('role', 'admin')->first())->post('/sozlamalar/namuna-ochirish')->assertRedirect();
+        $this->assertEquals(0, \App\Models\Employee::withTrashed()->count());
+        $this->seed(); // qayta seed namunani qaytarmaydi
+        $this->assertEquals(0, \App\Models\Employee::count());
+    }
+
+    public function test_request_stats_are_recorded(): void
+    {
+        $this->get('/')->assertOk();
+        $this->assertEquals(1, (int) \Illuminate\Support\Facades\DB::table('request_stats')->sum('hits'));
     }
 }

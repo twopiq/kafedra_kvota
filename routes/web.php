@@ -65,6 +65,8 @@ Route::middleware('auth')->group(function () {
         Route::put('/sozlamalar', [SettingsController::class, 'update'])->name('settings.update');
         Route::post('/sozlamalar/namuna-ochirish', [SettingsController::class, 'clearDemo'])->name('settings.clear-demo');
         Route::post('/sorovlar/{quotaRequest}', [QuotaRequestController::class, 'decide'])->name('requests.decide');
+        Route::post('/kafedralar', [DepartmentController::class, 'store'])->name('departments.store');
+        Route::delete('/kafedra/{department}', [DepartmentController::class, 'destroy'])->name('departments.destroy');
         Route::put('/kafedra/{department}/kvota', [DepartmentController::class, 'quota'])->name('departments.quota');
         Route::get('/foydalanuvchilar', [UserController::class, 'index'])->name('users.index');
         Route::post('/foydalanuvchilar', [UserController::class, 'store'])->name('users.store');

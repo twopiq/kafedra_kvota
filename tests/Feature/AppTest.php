@@ -79,7 +79,7 @@ class AppTest extends TestCase
             $this->actingAs($u)->get('/jurnal')->assertForbidden();
         }
         $this->actingAs($this->user('kuzatuvchi'))->post("/kafedra/{$d1->id}/xodim", $payload)->assertForbidden();
-        $this->actingAs($this->user('admin'))->put("/kafedra/{$d1->id}/kvota", $quota)->assertRedirect();
+        $this->actingAs($this->user('admin'))->put("/kafedra/{$d1->id}/kvota", $quota + ["number" => $d1->number])->assertRedirect();
         $this->assertEquals(5, $d1->fresh()->quota_professor);
     }
 
@@ -374,5 +374,24 @@ class AppTest extends TestCase
     {
         $this->get('/')->assertOk();
         $this->assertEquals(1, (int) \Illuminate\Support\Facades\DB::table('request_stats')->sum('hits'));
+    }
+
+    public function test_admin_creates_edits_and_deletes_department(): void
+    {
+        $admin = $this->user('admin');
+        $payload = ['number' => 20, 'name' => 'Yangi kafedra', 'quota_professor' => 1, 'quota_dotsent' => 2, 'quota_katta' => 3, 'quota_assistent' => 4, 'color' => '#112233'];
+        $this->actingAs($this->user('moderator'))->post('/kafedralar', $payload)->assertForbidden();
+        $this->actingAs($admin)->post('/kafedralar', $payload)->assertRedirect();
+        $d = Department::where('number', 20)->firstOrFail();
+        $this->actingAs($admin)->post('/kafedralar', $payload)->assertSessionHasErrors('number'); // takroriy raqam
+
+        $this->actingAs($admin)->put("/kafedra/{$d->id}/kvota", ['number' => 21, 'name' => 'Nomi o\'zgardi'] + $payload)->assertSessionHasNoErrors();
+        $this->assertEquals([21, 'Nomi o\'zgardi'], [$d->fresh()->number, $d->fresh()->name]);
+
+        $this->emp($d);
+        $this->actingAs($admin)->delete("/kafedra/{$d->id}")->assertSessionHasErrors('delete'); // xodimi bor
+        \App\Models\Employee::query()->forceDelete();
+        $this->actingAs($admin)->delete("/kafedra/{$d->id}")->assertRedirect('/');
+        $this->assertNull(Department::find($d->id));
     }
 }

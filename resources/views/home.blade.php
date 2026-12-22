@@ -22,11 +22,14 @@
     </div>
 </section>
 
-<div class="mt-5 flex flex-wrap gap-2">
+<div class="mt-5 flex flex-wrap items-center gap-2">
     <a href="{{ route('home', $keep) }}" class="pill {{ $cur ? '' : 'on' }}">{{ __('app.all') }} · {{ $total }}</a>
     @foreach(['under', 'full', 'over'] as $st)
         <a href="{{ route('home', $keep + ['status' => $st]) }}" class="pill {{ $cur === $st ? 'on' : '' }}">{{ __('app.st.'.$st) }} · {{ $status[$st] }}</a>
     @endforeach
+    @if(auth()->check() && auth()->user()->isAdmin())
+        <button type="button" onclick="openDept()" class="btn btn-soft ml-auto"><x-icon name="plus" /> {{ __('app.add_department') }}</button>
+    @endif
 </div>
 
 @if($rows->isEmpty())
@@ -54,4 +57,5 @@
         </a>
     @endforeach
 </div>
+@if(auth()->check() && auth()->user()->isAdmin())@include('partials.dept-modal')@endif
 @endsection

@@ -115,6 +115,7 @@ class DepartmentController extends Controller
     public function quota(Request $request, Department $department)
     {
         $data = $request->validate([
+            'number' => ['required', 'integer', 'min:1', 'max:999', \Illuminate\Validation\Rule::unique('departments', 'number')->ignore($department->id)],
             'name' => 'required|string|max:150',
             'quota_professor' => 'required|numeric|min:0|max:999',
             'quota_dotsent' => 'required|numeric|min:0|max:999',
@@ -131,5 +132,34 @@ class DepartmentController extends Controller
         }
 
         return back()->with('ok', __('app.saved'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'number' => ['required', 'integer', 'min:1', 'max:999', 'unique:departments,number'],
+            'name' => 'required|string|max:150',
+            'quota_professor' => 'required|numeric|min:0|max:999',
+            'quota_dotsent' => 'required|numeric|min:0|max:999',
+            'quota_katta' => 'required|numeric|min:0|max:999',
+            'quota_assistent' => 'required|numeric|min:0|max:999',
+            'color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'],
+        ]);
+        $data['color'] = $data['color'] ?? '#4B32E0';
+        $d = Department::create($data);
+        Audit::record('department.created', $d->name, 'department', $d->id, $d->id);
+
+        return redirect()->route('departments.show', $d)->with('ok', __('app.saved'));
+    }
+
+    public function destroy(Department $department)
+    {
+        if ($department->employees()->withTrashed()->exists() || $department->users()->exists()) {
+            return back()->withErrors(['delete' => __('app.dept_not_empty')]);
+        }
+        Audit::record('department.deleted', $department->name, 'department', $department->id);
+        $department->delete();
+
+        return redirect()->route('home')->with('ok', __('app.deleted'));
     }
 }

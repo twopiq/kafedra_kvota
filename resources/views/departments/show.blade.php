@@ -20,6 +20,10 @@
             @auth<a href="{{ route('export.department', $department) }}" class="btn btn-ghost-hero"><x-icon name="download" /> Excel</a>@endauth
             @if($canManage)<button type="button" onclick="openModal('importModal')" class="btn btn-ghost-hero"><x-icon name="upload" /> {{ __('app.import') }}</button>@endif
             <a href="{{ route('departments.print', ['department' => $department] + request()->query()) }}" target="_blank" class="btn btn-ghost-hero"><x-icon name="printer" /> {{ __('app.print') }}</a>
+            @if(auth()->check() && auth()->user()->isAdmin())
+                @php $dp = ['url' => route('departments.quota', $department), 'delete' => route('departments.destroy', $department), 'number' => $department->number, 'name' => $department->name, 'color' => $department->color, 'quota_professor' => (float) $department->quota_professor, 'quota_dotsent' => (float) $department->quota_dotsent, 'quota_katta' => (float) $department->quota_katta, 'quota_assistent' => (float) $department->quota_assistent]; @endphp
+                <button type="button" class="btn btn-ghost-hero" data-dept="{{ json_encode($dp, JSON_UNESCAPED_UNICODE) }}" onclick="openDept(JSON.parse(this.dataset.dept))"><x-icon name="sun" /> {{ __('app.edit_department') }}</button>
+            @endif
             @if($canManage)
                 <button type="button" onclick="openModal('imageModal')" class="btn btn-ghost-hero"><x-icon name="image" /> {{ __('app.image') }}</button>
                 <a href="{{ $archive ? route('departments.show', $department) : route('departments.show', ['department' => $department, 'arxiv' => 1]) }}" class="btn btn-ghost-hero">{{ $archive ? __('app.show_active') : __('app.archive') }}</a>
@@ -110,6 +114,7 @@
     </table>
 </div>
 <div class="mt-4">{{ $employees->links() }}</div>
+@if(auth()->check() && auth()->user()->isAdmin())@include('partials.dept-modal')@endif
 
 @if($canManage)
     {{-- Xodim modali --}}

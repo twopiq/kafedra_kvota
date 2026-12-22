@@ -245,4 +245,7 @@ return [
     'restore_failed' => 'Tiklab bo\'lmadi: fayl buzilgan yoki parol noto\'g\'ri.',
     'restored_backup' => 'Tiklandi: :departments kafedra, :employees xodim.',
     'demo_cleared' => 'Namuna xodimlar o\'chirildi: :n',
+    'add_department' => 'Kafedra qo\'shish',
+    'edit_department' => 'Kafedrani tahrirlash',
+    'dept_not_empty' => 'Kafedrada xodim yoki foydalanuvchi bor: avval ularni boshqa kafedraga o\'tkazing yoki o\'chiring.',
 ];

@@ -76,7 +76,7 @@
             @foreach($rows as $r)
                 @php
                     $d = $r['department'];
-                    $payload = ['url' => route('departments.quota', $d), 'name' => $d->name, 'color' => $d->color, 'quota_professor' => (float) $d->quota_professor, 'quota_dotsent' => (float) $d->quota_dotsent, 'quota_katta' => (float) $d->quota_katta, 'quota_assistent' => (float) $d->quota_assistent];
+                    $payload = ['url' => route('departments.quota', $d), 'delete' => route('departments.destroy', $d), 'number' => $d->number, 'name' => $d->name, 'color' => $d->color, 'quota_professor' => (float) $d->quota_professor, 'quota_dotsent' => (float) $d->quota_dotsent, 'quota_katta' => (float) $d->quota_katta, 'quota_assistent' => (float) $d->quota_assistent];
                 @endphp
                 <tr>
                     <td class="muted">{{ $d->number }}</td>
@@ -87,7 +87,7 @@
                     <td class="text-center font-bold">{{ Fmt::n($r['occupied']) }} / {{ Fmt::n($r['quota']) }}</td>
                     <td class="text-center">{{ $r['diff'] > 0 ? '+' : '' }}{{ Fmt::n($r['diff']) }}</td>
                     <td>@include('partials.quota-badge', ['status' => $r['status']])</td>
-                    @if($isAdmin)<td class="no-print"><button type="button" title="{{ __('app.edit') }}" data-quota="{{ json_encode($payload, JSON_UNESCAPED_UNICODE) }}" onclick="openQuota(JSON.parse(this.dataset.quota))" class="btn btn-soft btn-sm">{{ __('app.edit') }}</button></td>@endif
+                    @if($isAdmin)<td class="no-print"><button type="button" title="{{ __('app.edit') }}" data-quota="{{ json_encode($payload, JSON_UNESCAPED_UNICODE) }}" onclick="openDept(JSON.parse(this.dataset.quota))" class="btn btn-soft btn-sm">{{ __('app.edit') }}</button></td>@endif
                 </tr>
             @endforeach
         </tbody>
@@ -103,28 +103,6 @@
 </section>
 
 @if($isAdmin)
-<div id="quotaModal" class="modal">
-    <form id="quotaForm" method="POST" class="card space-y-3">
-        @csrf @method('PUT')
-        <h3 class="h2">{{ __('app.edit_quota') }}</h3>
-        <div><label class="label">{{ __('app.department') }}</label><input name="name" id="q_name" required class="input"></div>
-        <div class="grid grid-cols-2 gap-3">
-            @foreach(['quota_professor' => 'professor', 'quota_dotsent' => 'dotsent', 'quota_katta' => 'katta_oqituvchi', 'quota_assistent' => 'assistent'] as $field => $pos)
-                <div><label class="label">{{ __('app.pos.'.$pos) }}</label><input type="number" step="0.01" min="0" name="{{ $field }}" id="q_{{ $field }}" required class="input"></div>
-            @endforeach
-        </div>
-        <div><label class="label">{{ __('app.color') }}</label><input type="color" name="color" id="q_color" class="h-10 w-20 rounded-lg"></div>
-        <div class="flex justify-end gap-2 pt-2"><button type="button" onclick="closeModal('quotaModal')" class="btn">{{ __('app.cancel') }}</button><button class="btn btn-primary">{{ __('app.save') }}</button></div>
-    </form>
-</div>
-@push('scripts')
-<script>
-    function openQuota(d) {
-        document.getElementById('quotaForm').action = d.url;
-        for (const k of ['name','color','quota_professor','quota_dotsent','quota_katta','quota_assistent']) document.getElementById('q_' + k).value = d[k];
-        openModal('quotaModal');
-    }
-</script>
-@endpush
+@include('partials.dept-modal')
 @endif
 @endsection

@@ -245,4 +245,7 @@ return [
     'restore_failed' => 'Restore failed: the file is damaged or the password is wrong.',
     'restored_backup' => 'Restored: :departments departments, :employees staff.',
     'demo_cleared' => 'Sample staff deleted: :n',
+    'add_department' => 'Add department',
+    'edit_department' => 'Edit department',
+    'dept_not_empty' => 'The department has staff or users: move or remove them first.',
 ];
